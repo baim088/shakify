@@ -48,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -98,7 +97,7 @@ fun CustomerListScreen(
                     onClick = { showAddSheet = true },
                     shape = RoundedCornerShape(ShakifyRadius.pill),
                     containerColor = ShakifyColors.PrimaryStrong,
-                    contentColor = Color.White,
+                    contentColor = ShakifyColors.OnAccent,
                     icon = {
                         Icon(
                             imageVector = Icons.Rounded.PersonAdd,

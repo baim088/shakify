@@ -26,8 +26,7 @@ class AppContainer(context: Context) {
 
     val customerRepository: CustomerRepository by lazy {
         CustomerRepository(
-            customerDao = database.customerDao(),
-            bodyMeasurementDao = database.bodyMeasurementDao()
+            customerDao = database.customerDao()
         )
     }
 

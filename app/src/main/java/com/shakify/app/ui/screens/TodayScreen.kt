@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -48,7 +47,6 @@ import com.shakify.app.data.local.entity.CustomerEntity
 import com.shakify.app.data.local.entity.OrderType
 import com.shakify.app.data.local.entity.PaymentMethod
 import com.shakify.app.data.local.entity.PaymentStatus
-import com.shakify.app.data.local.entity.ProductEntity
 import com.shakify.app.data.local.entity.TransactionEntity
 import com.shakify.app.data.local.entity.TransactionItemEntity
 import com.shakify.app.data.repository.OrderDraftLine
@@ -104,7 +102,7 @@ fun TodayScreen(
                     onClick = { showNewOrderSheet = true },
                     shape = RoundedCornerShape(ShakifyRadius.pill),
                     containerColor = ShakifyColors.PrimaryStrong,
-                    contentColor = Color.White,
+                    contentColor = ShakifyColors.OnAccent,
                     icon = {
                         Icon(
                             imageVector = Icons.Rounded.Add,

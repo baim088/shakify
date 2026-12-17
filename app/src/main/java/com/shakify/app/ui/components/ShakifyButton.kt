@@ -15,7 +15,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -84,7 +83,7 @@ fun ShakifyButton(
             shape = shape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = containerColor,
-                contentColor = Color.White,
+                contentColor = ShakifyColors.OnAccent,
                 disabledContainerColor = ShakifyColors.Border,
                 disabledContentColor = ShakifyColors.TextMuted
             ),

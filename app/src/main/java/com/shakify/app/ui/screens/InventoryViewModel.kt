@@ -130,20 +130,6 @@ class InventoryViewModel(
         }
     }
 
-    fun updateThreshold(
-        item: InventoryItemEntity,
-        newThreshold: Int,
-        onError: (String) -> Unit
-    ) {
-        viewModelScope.launch {
-            try {
-                inventoryRepository.updateLowStockThreshold(item, newThreshold)
-            } catch (e: Exception) {
-                onError(e.localizedMessage ?: "Gagal mengubah batas stok menipis.")
-            }
-        }
-    }
-
     class Factory(private val container: AppContainer) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {

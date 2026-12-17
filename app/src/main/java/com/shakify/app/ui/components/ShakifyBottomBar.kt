@@ -21,7 +21,6 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -88,7 +87,7 @@ fun ShakifyBottomBar(
                                 badge = {
                                     Badge(
                                         containerColor = ShakifyColors.Error,
-                                        contentColor = Color.White
+                                        contentColor = ShakifyColors.OnAccent
                                     ) {
                                         Text(
                                             text = if (unpaidCustomerCount > 99) "99+" else unpaidCustomerCount.toString(),

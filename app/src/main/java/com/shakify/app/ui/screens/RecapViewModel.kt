@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.shakify.app.data.local.entity.InventoryItemEntity
 import com.shakify.app.data.local.entity.PaymentMethod
 import com.shakify.app.data.local.entity.ProductCategory
-import com.shakify.app.data.local.entity.ProductEntity
 import com.shakify.app.data.repository.CatalogRepository
 import com.shakify.app.data.repository.InventoryRepository
 import com.shakify.app.data.repository.TransactionRepository
