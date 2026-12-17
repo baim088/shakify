@@ -61,6 +61,27 @@ interface TransactionDao {
     @Update
     suspend fun update(transaction: TransactionEntity)
 
+    @Query(
+        "UPDATE transactions SET serve_aloe = :serveAloe, serve_tea = :serveTea, " +
+            "serve_shake = :serveShake, is_serving_done = :isServingDone WHERE id = :id"
+    )
+    suspend fun updateServingStages(
+        id: Long,
+        serveAloe: Boolean,
+        serveTea: Boolean,
+        serveShake: Boolean,
+        isServingDone: Boolean
+    )
+
+    @Query(
+        "UPDATE transactions SET paid_amount = :paidAmount, payment_status = :paymentStatus WHERE id = :id"
+    )
+    suspend fun updatePaymentStatus(
+        id: Long,
+        paidAmount: Long,
+        paymentStatus: com.shakify.app.data.local.entity.PaymentStatus
+    )
+
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deleteById(id: Long)
 }

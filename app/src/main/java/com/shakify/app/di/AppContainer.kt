@@ -5,6 +5,7 @@ import com.shakify.app.data.local.ShakifyDatabase
 import com.shakify.app.data.repository.CatalogRepository
 import com.shakify.app.data.repository.CustomerRepository
 import com.shakify.app.data.repository.InventoryRepository
+import com.shakify.app.data.repository.OrderRepository
 import com.shakify.app.data.repository.TransactionRepository
 
 class AppContainer(context: Context) {
@@ -34,5 +35,9 @@ class AppContainer(context: Context) {
             transactionDao = database.transactionDao(),
             paymentDao = database.paymentDao()
         )
+    }
+
+    val orderRepository: OrderRepository by lazy {
+        OrderRepository(database)
     }
 }

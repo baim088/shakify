@@ -35,4 +35,7 @@ interface ProductDao {
 
     @Update
     suspend fun update(product: ProductEntity)
+
+    @Query("UPDATE products SET default_price = :price WHERE id = :id")
+    suspend fun updateDefaultPrice(id: Long, price: Long)
 }
