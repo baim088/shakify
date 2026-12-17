@@ -3,12 +3,9 @@ package com.shakify.app.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.shakify.app.data.local.dao.TransactionWithDetails
-import com.shakify.app.data.local.entity.CustomerEntity
 import com.shakify.app.data.local.entity.InventoryItemEntity
 import com.shakify.app.data.local.entity.ProductEntity
 import com.shakify.app.data.repository.CatalogRepository
-import com.shakify.app.data.repository.CustomerRepository
 import com.shakify.app.data.repository.InventoryRepository
 import com.shakify.app.data.repository.TransactionRepository
 import com.shakify.app.di.AppContainer
@@ -17,7 +14,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 sealed interface UiState<out T> {
@@ -34,7 +30,6 @@ data class RekapSummary(
 class MainViewModel(
     catalogRepository: CatalogRepository,
     inventoryRepository: InventoryRepository,
-    customerRepository: CustomerRepository,
     transactionRepository: TransactionRepository
 ) : ViewModel() {
 
@@ -44,18 +39,6 @@ class MainViewModel(
         .observeUnpaidCustomerCount()
         .catch { emit(0) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
-
-    val unpaidState: StateFlow<UiState<List<TransactionWithDetails>>> = transactionRepository
-        .observeUnpaidOrPartial()
-        .map<List<TransactionWithDetails>, UiState<List<TransactionWithDetails>>> { UiState.Success(it) }
-        .catch { emit(UiState.Error(it.localizedMessage ?: "Gagal memuat daftar belum bayar.")) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState.Loading)
-
-    val customersState: StateFlow<UiState<List<CustomerEntity>>> = customerRepository
-        .observeAllCustomers()
-        .map<List<CustomerEntity>, UiState<List<CustomerEntity>>> { UiState.Success(it) }
-        .catch { emit(UiState.Error(it.localizedMessage ?: "Gagal memuat daftar pelanggan.")) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState.Loading)
 
     val rekapState: StateFlow<UiState<RekapSummary>> = combine(
         catalogRepository.observeAllProducts(),
@@ -77,7 +60,6 @@ class MainViewModel(
             return MainViewModel(
                 catalogRepository = container.catalogRepository,
                 inventoryRepository = container.inventoryRepository,
-                customerRepository = container.customerRepository,
                 transactionRepository = container.transactionRepository
             ) as T
         }

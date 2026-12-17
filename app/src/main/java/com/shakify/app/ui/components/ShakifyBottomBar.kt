@@ -75,7 +75,8 @@ fun ShakifyBottomBar(
             modifier = Modifier.navigationBarsPadding()
         ) {
             ShakifyTab.entries.forEach { tab ->
-                val selected = currentRoute == tab.route
+                val selected = currentRoute == tab.route ||
+                    (tab == ShakifyTab.PELANGGAN && currentRoute?.startsWith("${tab.route}/") == true)
                 NavigationBarItem(
                     selected = selected,
                     onClick = { onSelectTab(tab) },
