@@ -45,12 +45,6 @@ class MainViewModel(
         .catch { emit(0) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
-    val servingQueueState: StateFlow<UiState<List<TransactionWithDetails>>> = transactionRepository
-        .observeActiveServingQueue()
-        .map<List<TransactionWithDetails>, UiState<List<TransactionWithDetails>>> { UiState.Success(it) }
-        .catch { emit(UiState.Error(it.localizedMessage ?: "Gagal memuat antrean hari ini.")) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState.Loading)
-
     val unpaidState: StateFlow<UiState<List<TransactionWithDetails>>> = transactionRepository
         .observeUnpaidOrPartial()
         .map<List<TransactionWithDetails>, UiState<List<TransactionWithDetails>>> { UiState.Success(it) }
