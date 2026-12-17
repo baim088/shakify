@@ -2,6 +2,7 @@ package com.shakify.app.di
 
 import android.content.Context
 import com.shakify.app.data.local.ShakifyDatabase
+import com.shakify.app.data.repository.BodyProgressRepository
 import com.shakify.app.data.repository.CatalogRepository
 import com.shakify.app.data.repository.CustomerRepository
 import com.shakify.app.data.repository.InventoryRepository
@@ -39,5 +40,13 @@ class AppContainer(context: Context) {
 
     val orderRepository: OrderRepository by lazy {
         OrderRepository(database)
+    }
+
+    val bodyProgressRepository: BodyProgressRepository by lazy {
+        BodyProgressRepository(
+            customerDao = database.customerDao(),
+            transactionDao = database.transactionDao(),
+            bodyMeasurementDao = database.bodyMeasurementDao()
+        )
     }
 }

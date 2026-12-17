@@ -49,6 +49,12 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE customer_id = :customerId ORDER BY date DESC")
     fun observeByCustomer(customerId: Long): Flow<List<TransactionWithDetails>>
 
+    @Query(
+        "SELECT * FROM transactions WHERE customer_id = :customerId " +
+            "AND payment_status IN ('UNPAID', 'PARTIAL') ORDER BY date ASC"
+    )
+    suspend fun getUnpaidByCustomerFifo(customerId: Long): List<TransactionEntity>
+
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun getById(id: Long): TransactionEntity?
 

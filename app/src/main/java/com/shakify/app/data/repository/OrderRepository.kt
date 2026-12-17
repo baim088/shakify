@@ -45,6 +45,9 @@ class OrderRepository(
     fun observeTodayPayments(startMillis: Long, endMillis: Long): Flow<List<PaymentEntity>> =
         paymentDao.observeByDateRange(startMillis, endMillis)
 
+    fun observeUnpaidOrPartial(): Flow<List<TransactionWithDetails>> =
+        transactionDao.observeUnpaidOrPartial()
+
     suspend fun createQuickCustomer(
         name: String,
         phone: String,
@@ -194,6 +197,46 @@ class OrderRepository(
                 paidAmount = current.totalAmount,
                 paymentStatus = PaymentStatus.PAID
             )
+        }
+    }
+
+    // Allocate customer payments FIFO from oldest unpaid/partial transaction to newest.
+    suspend fun recordCustomerPaymentFifo(
+        customerId: Long,
+        amount: Long,
+        method: PaymentMethod
+    ) {
+        require(amount > 0L) { "Nominal pembayaran harus lebih dari Rp 0." }
+        val now = System.currentTimeMillis()
+        database.withTransaction {
+            val unpaidList = transactionDao.getUnpaidByCustomerFifo(customerId)
+            var remainingToAllocate = amount
+            for (tx in unpaidList) {
+                if (remainingToAllocate <= 0L) break
+                val owed = (tx.totalAmount - tx.paidAmount).coerceAtLeast(0L)
+                if (owed <= 0L) continue
+                val applied = minOf(remainingToAllocate, owed)
+                paymentDao.insert(
+                    PaymentEntity(
+                        transactionId = tx.id,
+                        paidAt = now,
+                        amount = applied,
+                        method = method
+                    )
+                )
+                val newPaid = tx.paidAmount + applied
+                val newStatus = if (newPaid >= tx.totalAmount) {
+                    PaymentStatus.PAID
+                } else {
+                    PaymentStatus.PARTIAL
+                }
+                transactionDao.updatePaymentStatus(
+                    id = tx.id,
+                    paidAmount = newPaid,
+                    paymentStatus = newStatus
+                )
+                remainingToAllocate -= applied
+            }
         }
     }
 }
