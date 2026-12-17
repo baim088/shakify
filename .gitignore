@@ -1,0 +1,50 @@
+# Android & Gradle Build
+*.iml
+.gradle/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+.navigation/
+.kotlin/
+
+# Local Environment (Path SDK Windows & Config Lokal)
+local.properties
+
+# Android Studio / IntelliJ IDE
+.idea/
+*.iws
+*.ipr
+
+# Compiled Binaries & APKs
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.hprof
+
+# Signing Keys & Secrets (Wajib di-ignore biar tidak bocor ke GitHub)
+*.jks
+*.keystore
+*.p12
+keystore.properties
+google-services.json
+
+# Database Debug / Backup Sementara (seed_catalog.json tetap aman ter-commit)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# File Sampah OS (Windows & macOS)
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log
+*.tmp
+
+# Cache / Artifact Sementara Agent
+.antislop-pixel/
