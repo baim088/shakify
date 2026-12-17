@@ -1,11 +1,19 @@
 package com.shakify.app.ui.navigation
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,11 +41,13 @@ import com.shakify.app.ui.screens.ProductCatalogScreen
 import com.shakify.app.ui.screens.ProductCatalogViewModel
 import com.shakify.app.ui.screens.RecapScreen
 import com.shakify.app.ui.screens.RecapViewModel
+import com.shakify.app.ui.screens.SplashScreen
 import com.shakify.app.ui.screens.TodayScreen
 import com.shakify.app.ui.screens.TodayViewModel
 import com.shakify.app.ui.screens.UnpaidScreen
 import com.shakify.app.ui.screens.UnpaidViewModel
 import com.shakify.app.ui.theme.ShakifyColors
+import kotlinx.coroutines.delay
 
 private const val CUSTOMER_DETAIL_ROUTE = "pelanggan/{customerId}"
 private const val REKAP_INVENTORY_ROUTE = "rekap/stok"
@@ -90,9 +100,18 @@ fun ShakifyRoot(
     val catalogFilter by catalogViewModel.selectedFilter.collectAsStateWithLifecycle()
     val backupState by backupViewModel.operationState.collectAsStateWithLifecycle()
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = ShakifyColors.Background,
+    var showSplash by rememberSaveable { mutableStateOf(true) }
+    LaunchedEffect(showSplash) {
+        if (showSplash) {
+            delay(900L)
+            showSplash = false
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = ShakifyColors.Background,
         bottomBar = {
             ShakifyBottomBar(
                 currentRoute = currentRoute,
@@ -226,6 +245,14 @@ fun ShakifyRoot(
                     onBack = { navController.popBackStack() }
                 )
             }
+        }
+    }
+
+        AnimatedVisibility(
+            visible = showSplash,
+            exit = fadeOut(animationSpec = tween(durationMillis = 220))
+        ) {
+            SplashScreen()
         }
     }
 }
