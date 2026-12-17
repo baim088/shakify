@@ -1,7 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="shakify_primary">#F47F32</color>
-    <color name="shakify_primary_strong">#C14C12</color>
     <color name="shakify_background">#FAFAF9</color>
-    <color name="shakify_surface">#FFFFFF</color>
 </resources>

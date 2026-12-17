@@ -9,6 +9,7 @@ object ShakifyColors {
 
     val Background = Color(0xFFFAFAF9)
     val Surface = Color(0xFFFFFFFF)
+    val OnAccent = Color(0xFFFFFFFF)
 
     val TextPrimary = Color(0xFF191919)
     val TextSecondary = Color(0xFF525252)

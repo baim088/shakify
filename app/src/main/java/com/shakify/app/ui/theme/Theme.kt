@@ -3,20 +3,19 @@ package com.shakify.app.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 
 // Light Mode is locked per design_system_shakify.md for high readability in bright environments.
 private val ShakifyLightColorScheme = lightColorScheme(
     primary = ShakifyColors.PrimaryStrong,
-    onPrimary = Color.White,
+    onPrimary = ShakifyColors.OnAccent,
     primaryContainer = ShakifyColors.PrimarySoft,
     onPrimaryContainer = ShakifyColors.PrimaryStrong,
     secondary = ShakifyColors.Primary,
-    onSecondary = Color.White,
+    onSecondary = ShakifyColors.OnAccent,
     secondaryContainer = ShakifyColors.PastelPeach,
     onSecondaryContainer = ShakifyColors.TextPrimary,
     tertiary = ShakifyColors.Success,
-    onTertiary = Color.White,
+    onTertiary = ShakifyColors.OnAccent,
     tertiaryContainer = ShakifyColors.SuccessSoft,
     onTertiaryContainer = ShakifyColors.Success,
     background = ShakifyColors.Background,
@@ -28,7 +27,7 @@ private val ShakifyLightColorScheme = lightColorScheme(
     outline = ShakifyColors.Border,
     outlineVariant = ShakifyColors.Border,
     error = ShakifyColors.Error,
-    onError = Color.White,
+    onError = ShakifyColors.OnAccent,
     errorContainer = ShakifyColors.ErrorSoft,
     onErrorContainer = ShakifyColors.Error
 )
