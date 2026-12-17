@@ -22,10 +22,17 @@ import com.shakify.app.ui.MainViewModel
 import com.shakify.app.ui.UiState
 import com.shakify.app.ui.components.ShakifyBottomBar
 import com.shakify.app.ui.components.ShakifyTab
+import com.shakify.app.ui.screens.BackupScreen
+import com.shakify.app.ui.screens.BackupViewModel
 import com.shakify.app.ui.screens.CustomerDetailScreen
 import com.shakify.app.ui.screens.CustomerListScreen
 import com.shakify.app.ui.screens.CustomerViewModel
-import com.shakify.app.ui.screens.RekapScreen
+import com.shakify.app.ui.screens.InventoryScreen
+import com.shakify.app.ui.screens.InventoryViewModel
+import com.shakify.app.ui.screens.ProductCatalogScreen
+import com.shakify.app.ui.screens.ProductCatalogViewModel
+import com.shakify.app.ui.screens.RecapScreen
+import com.shakify.app.ui.screens.RecapViewModel
 import com.shakify.app.ui.screens.TodayScreen
 import com.shakify.app.ui.screens.TodayViewModel
 import com.shakify.app.ui.screens.UnpaidScreen
@@ -33,6 +40,9 @@ import com.shakify.app.ui.screens.UnpaidViewModel
 import com.shakify.app.ui.theme.ShakifyColors
 
 private const val CUSTOMER_DETAIL_ROUTE = "pelanggan/{customerId}"
+private const val REKAP_INVENTORY_ROUTE = "rekap/stok"
+private const val REKAP_CATALOG_ROUTE = "rekap/katalog"
+private const val REKAP_BACKUP_ROUTE = "rekap/backup"
 
 @Composable
 fun ShakifyRoot(
@@ -53,13 +63,32 @@ fun ShakifyRoot(
     val customerViewModel: CustomerViewModel = viewModel(
         factory = CustomerViewModel.Factory(appContainer)
     )
+    val recapViewModel: RecapViewModel = viewModel(
+        factory = RecapViewModel.Factory(appContainer)
+    )
+    val inventoryViewModel: InventoryViewModel = viewModel(
+        factory = InventoryViewModel.Factory(appContainer)
+    )
+    val catalogViewModel: ProductCatalogViewModel = viewModel(
+        factory = ProductCatalogViewModel.Factory(appContainer)
+    )
+    val backupViewModel: BackupViewModel = viewModel(
+        factory = BackupViewModel.Factory(appContainer)
+    )
 
     val unpaidCount by viewModel.unpaidCustomerCount.collectAsStateWithLifecycle()
     val todayState by todayViewModel.uiState.collectAsStateWithLifecycle()
     val unpaidState by unpaidViewModel.uiState.collectAsStateWithLifecycle()
     val customerListState by customerViewModel.listState.collectAsStateWithLifecycle()
     val customerSearchQuery by customerViewModel.searchQuery.collectAsStateWithLifecycle()
-    val rekapState by viewModel.rekapState.collectAsStateWithLifecycle()
+    val recapState by recapViewModel.uiState.collectAsStateWithLifecycle()
+    val recapPeriod by recapViewModel.selectedPeriod.collectAsStateWithLifecycle()
+    val inventoryState by inventoryViewModel.uiState.collectAsStateWithLifecycle()
+    val inventorySearchQuery by inventoryViewModel.searchQuery.collectAsStateWithLifecycle()
+    val catalogState by catalogViewModel.uiState.collectAsStateWithLifecycle()
+    val catalogSearchQuery by catalogViewModel.searchQuery.collectAsStateWithLifecycle()
+    val catalogFilter by catalogViewModel.selectedFilter.collectAsStateWithLifecycle()
+    val backupState by backupViewModel.operationState.collectAsStateWithLifecycle()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -69,8 +98,8 @@ fun ShakifyRoot(
                 currentRoute = currentRoute,
                 unpaidCustomerCount = unpaidCount,
                 onSelectTab = { tab ->
-                    if (tab == ShakifyTab.PELANGGAN && currentRoute == CUSTOMER_DETAIL_ROUTE) {
-                        navController.popBackStack(ShakifyTab.PELANGGAN.route, inclusive = false)
+                    if (currentRoute?.startsWith("${tab.route}/") == true) {
+                        navController.popBackStack(tab.route, inclusive = false)
                     } else {
                         navController.navigate(tab.route) {
                             popUpTo(navController.graph.findStartDestination().id) {
@@ -151,9 +180,50 @@ fun ShakifyRoot(
                 )
             }
             composable(ShakifyTab.REKAP.route) {
-                RekapScreen(
-                    state = rekapState,
-                    onRetry = viewModel::retry
+                RecapScreen(
+                    state = recapState,
+                    selectedPeriod = recapPeriod,
+                    onSelectPeriod = recapViewModel::selectPeriod,
+                    onRetry = recapViewModel::retry,
+                    onOpenInventory = { navController.navigate(REKAP_INVENTORY_ROUTE) },
+                    onOpenCatalog = { navController.navigate(REKAP_CATALOG_ROUTE) },
+                    onOpenBackup = {
+                        backupViewModel.clearMessage()
+                        navController.navigate(REKAP_BACKUP_ROUTE)
+                    }
+                )
+            }
+            composable(REKAP_INVENTORY_ROUTE) {
+                InventoryScreen(
+                    state = inventoryState,
+                    searchQuery = inventorySearchQuery,
+                    onSearchQueryChange = inventoryViewModel::updateSearchQuery,
+                    onBack = { navController.popBackStack() },
+                    onRetry = inventoryViewModel::retry,
+                    onOpenCan = inventoryViewModel::openCanForServing,
+                    onAddStock = inventoryViewModel::addStock,
+                    onReduceStock = inventoryViewModel::reduceStockManual
+                )
+            }
+            composable(REKAP_CATALOG_ROUTE) {
+                ProductCatalogScreen(
+                    state = catalogState,
+                    searchQuery = catalogSearchQuery,
+                    selectedFilter = catalogFilter,
+                    onSearchQueryChange = catalogViewModel::updateSearchQuery,
+                    onSelectFilter = catalogViewModel::selectFilter,
+                    onBack = { navController.popBackStack() },
+                    onRetry = catalogViewModel::retry,
+                    onUpdatePrice = catalogViewModel::updatePrice,
+                    onToggleActive = catalogViewModel::toggleActive
+                )
+            }
+            composable(REKAP_BACKUP_ROUTE) {
+                BackupScreen(
+                    operationState = backupState,
+                    onExportBackup = backupViewModel::exportBackup,
+                    onRestoreBackup = backupViewModel::restoreBackup,
+                    onBack = { navController.popBackStack() }
                 )
             }
         }

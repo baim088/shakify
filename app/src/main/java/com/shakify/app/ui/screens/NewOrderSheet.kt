@@ -412,7 +412,7 @@ fun NewOrderSheet(
 
                         if (filteredCustomers.isEmpty()) {
                             Text(
-                                text = "Belum ada pelanggan cocok. Tap Pelanggan Baru untuk menambahkan.",
+                                text = "Belum ada pelanggan cocok. Ketuk Pelanggan Baru untuk menambahkan.",
                                 style = ShakifyTextStyles.supporting,
                                 color = ShakifyColors.TextSecondary
                             )

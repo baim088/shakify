@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
@@ -35,7 +36,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MonitorWeight
-import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -322,7 +322,7 @@ fun CustomerDetailScreen(
                         if (content.transactions.isEmpty()) {
                             item(key = "empty_orders") {
                                 EmptyStateView(
-                                    icon = Icons.Rounded.ReceiptLong,
+                                    icon = Icons.AutoMirrored.Rounded.ReceiptLong,
                                     title = "Belum ada riwayat order",
                                     description = "Order yang dicatat atas nama ${customer.name} di tab Hari Ini akan tampil di sini."
                                 )
@@ -1112,7 +1112,7 @@ private fun AddMeasurementSheet(
                 OutlinedTextField(
                     value = visceralFatText,
                     onValueChange = { visceralFatText = sanitizeDecimalInput(it) },
-                    label = { Text("Visceral fat") },
+                    label = { Text("Lemak visceral") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     shape = RoundedCornerShape(ShakifyRadius.small),
