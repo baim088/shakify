@@ -1,0 +1,38 @@
+package com.shakify.app.di
+
+import android.content.Context
+import com.shakify.app.data.local.ShakifyDatabase
+import com.shakify.app.data.repository.CatalogRepository
+import com.shakify.app.data.repository.CustomerRepository
+import com.shakify.app.data.repository.InventoryRepository
+import com.shakify.app.data.repository.TransactionRepository
+
+class AppContainer(context: Context) {
+
+    val database: ShakifyDatabase = ShakifyDatabase.create(context)
+
+    val catalogRepository: CatalogRepository by lazy {
+        CatalogRepository(database.productDao())
+    }
+
+    val inventoryRepository: InventoryRepository by lazy {
+        InventoryRepository(
+            inventoryDao = database.inventoryDao(),
+            stockLogDao = database.stockLogDao()
+        )
+    }
+
+    val customerRepository: CustomerRepository by lazy {
+        CustomerRepository(
+            customerDao = database.customerDao(),
+            bodyMeasurementDao = database.bodyMeasurementDao()
+        )
+    }
+
+    val transactionRepository: TransactionRepository by lazy {
+        TransactionRepository(
+            transactionDao = database.transactionDao(),
+            paymentDao = database.paymentDao()
+        )
+    }
+}
