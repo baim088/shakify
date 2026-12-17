@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.toColorInt
 import com.shakify.app.ui.theme.ShakifyColors
 import com.shakify.app.ui.theme.ShakifyRadius
 import com.shakify.app.ui.theme.ShakifySpacing
@@ -190,7 +191,7 @@ fun AddonQuantityChip(
 }
 
 fun parseCatalogColor(hex: String): Color = try {
-    Color(android.graphics.Color.parseColor(hex))
+    Color(hex.toColorInt())
 } catch (_: IllegalArgumentException) {
     ShakifyColors.Primary
 }

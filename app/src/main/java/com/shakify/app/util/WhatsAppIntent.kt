@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 import com.shakify.app.data.local.dao.TransactionWithDetails
 import com.shakify.app.data.local.entity.BodyMeasurementEntity
 import com.shakify.app.ui.components.formatRupiah
@@ -96,7 +97,7 @@ object WhatsAppIntent {
         if (normalized.isEmpty()) {
             return Result.failure(IllegalArgumentException("Nomor WhatsApp pelanggan belum diisi."))
         }
-        val uri = Uri.parse("https://wa.me/$normalized?text=${Uri.encode(message)}")
+        val uri = "https://wa.me/$normalized?text=${Uri.encode(message)}".toUri()
         val intent = Intent(Intent.ACTION_VIEW, uri).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
