@@ -1,0 +1,451 @@
+{
+  "inventoryItems": [
+    {
+      "key": "inv_f1_dutch_chocolate",
+      "name": "Formula 1 Shake Mix - Dutch Chocolate (550g)",
+      "sealedQty": 0,
+      "lowStockThreshold": 2,
+      "isActive": true
+    },
+    {
+      "key": "inv_f1_french_vanilla",
+      "name": "Formula 1 Shake Mix - French Vanilla (550g)",
+      "sealedQty": 0,
+      "lowStockThreshold": 2,
+      "isActive": true
+    },
+    {
+      "key": "inv_f1_wild_berry",
+      "name": "Formula 1 Shake Mix - Wild Berry (550g)",
+      "sealedQty": 0,
+      "lowStockThreshold": 2,
+      "isActive": true
+    },
+    {
+      "key": "inv_f1_cookies_cream",
+      "name": "Formula 1 Shake Mix - Cookies and Cream (550g)",
+      "sealedQty": 0,
+      "lowStockThreshold": 2,
+      "isActive": true
+    },
+    {
+      "key": "inv_f1_mint_chocolate",
+      "name": "Formula 1 Shake Mix - Mint Chocolate (550g)",
+      "sealedQty": 0,
+      "lowStockThreshold": 2,
+      "isActive": true
+    },
+    {
+      "key": "inv_f1_cafe_latte",
+      "name": "Formula 1 Shake Mix - Cafe Latte (550g)",
+      "sealedQty": 0,
+      "lowStockThreshold": 2,
+      "isActive": true
+    },
+    {
+      "key": "inv_aloe_original",
+      "name": "Herbal Aloe Concentrate - Original (473ml)",
+      "sealedQty": 0,
+      "lowStockThreshold": 2,
+      "isActive": true
+    },
+    {
+      "key": "inv_aloe_mandarin",
+      "name": "Herbal Aloe Concentrate - Mandarin (473ml)",
+      "sealedQty": 0,
+      "lowStockThreshold": 2,
+      "isActive": true
+    },
+    {
+      "key": "inv_aloe_mango",
+      "name": "Herbal Aloe Concentrate - Mango (473ml)",
+      "sealedQty": 0,
+      "lowStockThreshold": 2,
+      "isActive": true
+    },
+    {
+      "key": "inv_tea_honey_ginger",
+      "name": "Herbal Concentrate - Honey Ginger (102g)",
+      "sealedQty": 0,
+      "lowStockThreshold": 2,
+      "isActive": true
+    },
+    {
+      "key": "inv_tea_nrg_guarana",
+      "name": "N.R.G. Instant Tea Raw Guarana (60g)",
+      "sealedQty": 0,
+      "lowStockThreshold": 2,
+      "isActive": true
+    },
+    {
+      "key": "inv_tea_green_pomegranate",
+      "name": "Green Tea Pomegranate (48g)",
+      "sealedQty": 0,
+      "lowStockThreshold": 2,
+      "isActive": true
+    },
+    {
+      "key": "inv_booster_ppp",
+      "name": "Personalized Protein Powder (PPP) (240g)",
+      "sealedQty": 0,
+      "lowStockThreshold": 2,
+      "isActive": true
+    },
+    {
+      "key": "inv_booster_mixed_fiber",
+      "name": "Herbalife Mixed Fiber (Apple) (210g)",
+      "sealedQty": 0,
+      "lowStockThreshold": 2,
+      "isActive": true
+    },
+    {
+      "key": "inv_booster_collagen",
+      "name": "Collagen Plus Powder (Orange) (300g)",
+      "sealedQty": 0,
+      "lowStockThreshold": 2,
+      "isActive": true
+    }
+  ],
+  "products": [
+    {
+      "skuCode": "SRV-PKT-01",
+      "name": "Paket Harian Lengkap",
+      "category": "SERVING_MAIN",
+      "subGroup": "BASE_PACKAGE",
+      "defaultPrice": 0,
+      "colorHex": "#2E7D32",
+      "inventoryKey": null,
+      "isActive": true
+    },
+    {
+      "skuCode": "SRV-SHK-00",
+      "name": "Shake Satuan",
+      "category": "SERVING_MAIN",
+      "subGroup": "BASE_SINGLE",
+      "defaultPrice": 0,
+      "colorHex": "#388E3C",
+      "inventoryKey": null,
+      "isActive": true
+    },
+    {
+      "skuCode": "SRV-ALO-00",
+      "name": "Aloe Satuan",
+      "category": "SERVING_MAIN",
+      "subGroup": "BASE_SINGLE",
+      "defaultPrice": 0,
+      "colorHex": "#66BB6A",
+      "inventoryKey": null,
+      "isActive": true
+    },
+    {
+      "skuCode": "SRV-TEA-00",
+      "name": "Teh Satuan",
+      "category": "SERVING_MAIN",
+      "subGroup": "BASE_SINGLE",
+      "defaultPrice": 0,
+      "colorHex": "#8D6E63",
+      "inventoryKey": null,
+      "isActive": true
+    },
+    {
+      "skuCode": "0120",
+      "name": "Dutch Chocolate",
+      "category": "SERVING_MAIN",
+      "subGroup": "SHAKE_FLAVOR",
+      "defaultPrice": 0,
+      "colorHex": "#5D4037",
+      "inventoryKey": "inv_f1_dutch_chocolate",
+      "isActive": true
+    },
+    {
+      "skuCode": "0120",
+      "name": "French Vanilla",
+      "category": "SERVING_MAIN",
+      "subGroup": "SHAKE_FLAVOR",
+      "defaultPrice": 0,
+      "colorHex": "#FBC02D",
+      "inventoryKey": "inv_f1_french_vanilla",
+      "isActive": true
+    },
+    {
+      "skuCode": "0120",
+      "name": "Wild Berry",
+      "category": "SERVING_MAIN",
+      "subGroup": "SHAKE_FLAVOR",
+      "defaultPrice": 0,
+      "colorHex": "#C2185B",
+      "inventoryKey": "inv_f1_wild_berry",
+      "isActive": true
+    },
+    {
+      "skuCode": "1029",
+      "name": "Cookies and Cream",
+      "category": "SERVING_MAIN",
+      "subGroup": "SHAKE_FLAVOR",
+      "defaultPrice": 0,
+      "colorHex": "#616161",
+      "inventoryKey": "inv_f1_cookies_cream",
+      "isActive": true
+    },
+    {
+      "skuCode": "0120",
+      "name": "Mint Chocolate",
+      "category": "SERVING_MAIN",
+      "subGroup": "SHAKE_FLAVOR",
+      "defaultPrice": 0,
+      "colorHex": "#00897B",
+      "inventoryKey": "inv_f1_mint_chocolate",
+      "isActive": true
+    },
+    {
+      "skuCode": "0120",
+      "name": "Cafe Latte",
+      "category": "SERVING_MAIN",
+      "subGroup": "SHAKE_FLAVOR",
+      "defaultPrice": 0,
+      "colorHex": "#A1887F",
+      "inventoryKey": "inv_f1_cafe_latte",
+      "isActive": true
+    },
+    {
+      "skuCode": "0238",
+      "name": "Herbal Aloe Concentrate - Original",
+      "category": "SERVING_MAIN",
+      "subGroup": "ALOE_FLAVOR",
+      "defaultPrice": 0,
+      "colorHex": "#43A047",
+      "inventoryKey": "inv_aloe_original",
+      "isActive": true
+    },
+    {
+      "skuCode": "2631",
+      "name": "Herbal Aloe Concentrate - Mandarin",
+      "category": "SERVING_MAIN",
+      "subGroup": "ALOE_FLAVOR",
+      "defaultPrice": 0,
+      "colorHex": "#FB8C00",
+      "inventoryKey": "inv_aloe_mandarin",
+      "isActive": true
+    },
+    {
+      "skuCode": "1065",
+      "name": "Herbal Aloe Concentrate - Mango",
+      "category": "SERVING_MAIN",
+      "subGroup": "ALOE_FLAVOR",
+      "defaultPrice": 0,
+      "colorHex": "#FFB300",
+      "inventoryKey": "inv_aloe_mango",
+      "isActive": true
+    },
+    {
+      "skuCode": "2121",
+      "name": "Herbal Concentrate - Honey Ginger (102g)",
+      "category": "SERVING_MAIN",
+      "subGroup": "TEA_FLAVOR",
+      "defaultPrice": 0,
+      "colorHex": "#D84315",
+      "inventoryKey": "inv_tea_honey_ginger",
+      "isActive": true
+    },
+    {
+      "skuCode": "0237",
+      "name": "N.R.G. Nature's Raw Guarana Instant Tea (60g)",
+      "category": "SERVING_MAIN",
+      "subGroup": "TEA_FLAVOR",
+      "defaultPrice": 0,
+      "colorHex": "#6D4C41",
+      "inventoryKey": "inv_tea_nrg_guarana",
+      "isActive": true
+    },
+    {
+      "skuCode": "0084",
+      "name": "Green Tea Pomegranate (48g)",
+      "category": "SERVING_MAIN",
+      "subGroup": "TEA_FLAVOR",
+      "defaultPrice": 0,
+      "colorHex": "#AD1457",
+      "inventoryKey": "inv_tea_green_pomegranate",
+      "isActive": true
+    },
+    {
+      "skuCode": "0242",
+      "name": "Personalized Protein Powder (PPP)",
+      "category": "SERVING_ADDON",
+      "subGroup": "ADDON",
+      "defaultPrice": 0,
+      "colorHex": "#1976D2",
+      "inventoryKey": "inv_booster_ppp",
+      "isActive": true
+    },
+    {
+      "skuCode": "2864",
+      "name": "Herbalife Mixed Fiber (Rasa Apel)",
+      "category": "SERVING_ADDON",
+      "subGroup": "ADDON",
+      "defaultPrice": 0,
+      "colorHex": "#689F38",
+      "inventoryKey": "inv_booster_mixed_fiber",
+      "isActive": true
+    },
+    {
+      "skuCode": "0056",
+      "name": "Collagen Plus Powder (Rasa Jeruk)",
+      "category": "SERVING_ADDON",
+      "subGroup": "ADDON",
+      "defaultPrice": 0,
+      "colorHex": "#F57C00",
+      "inventoryKey": "inv_booster_collagen",
+      "isActive": true
+    },
+    {
+      "skuCode": "0120",
+      "name": "Formula 1 Shake Mix - Dutch Chocolate (550g)",
+      "category": "RETAIL_UNIT",
+      "subGroup": "RETAIL_SHAKE",
+      "defaultPrice": 0,
+      "colorHex": "#5D4037",
+      "inventoryKey": "inv_f1_dutch_chocolate",
+      "isActive": true
+    },
+    {
+      "skuCode": "0120",
+      "name": "Formula 1 Shake Mix - French Vanilla (550g)",
+      "category": "RETAIL_UNIT",
+      "subGroup": "RETAIL_SHAKE",
+      "defaultPrice": 0,
+      "colorHex": "#FBC02D",
+      "inventoryKey": "inv_f1_french_vanilla",
+      "isActive": true
+    },
+    {
+      "skuCode": "0120",
+      "name": "Formula 1 Shake Mix - Wild Berry (550g)",
+      "category": "RETAIL_UNIT",
+      "subGroup": "RETAIL_SHAKE",
+      "defaultPrice": 0,
+      "colorHex": "#C2185B",
+      "inventoryKey": "inv_f1_wild_berry",
+      "isActive": true
+    },
+    {
+      "skuCode": "1029",
+      "name": "Formula 1 Shake Mix - Cookies and Cream (550g)",
+      "category": "RETAIL_UNIT",
+      "subGroup": "RETAIL_SHAKE",
+      "defaultPrice": 0,
+      "colorHex": "#616161",
+      "inventoryKey": "inv_f1_cookies_cream",
+      "isActive": true
+    },
+    {
+      "skuCode": "0120",
+      "name": "Formula 1 Shake Mix - Mint Chocolate (550g)",
+      "category": "RETAIL_UNIT",
+      "subGroup": "RETAIL_SHAKE",
+      "defaultPrice": 0,
+      "colorHex": "#00897B",
+      "inventoryKey": "inv_f1_mint_chocolate",
+      "isActive": true
+    },
+    {
+      "skuCode": "0120",
+      "name": "Formula 1 Shake Mix - Cafe Latte (550g)",
+      "category": "RETAIL_UNIT",
+      "subGroup": "RETAIL_SHAKE",
+      "defaultPrice": 0,
+      "colorHex": "#A1887F",
+      "inventoryKey": "inv_f1_cafe_latte",
+      "isActive": true
+    },
+    {
+      "skuCode": "0238",
+      "name": "Herbal Aloe Concentrate - Original (473ml)",
+      "category": "RETAIL_UNIT",
+      "subGroup": "RETAIL_ALOE",
+      "defaultPrice": 0,
+      "colorHex": "#43A047",
+      "inventoryKey": "inv_aloe_original",
+      "isActive": true
+    },
+    {
+      "skuCode": "2631",
+      "name": "Herbal Aloe Concentrate - Mandarin (473ml)",
+      "category": "RETAIL_UNIT",
+      "subGroup": "RETAIL_ALOE",
+      "defaultPrice": 0,
+      "colorHex": "#FB8C00",
+      "inventoryKey": "inv_aloe_mandarin",
+      "isActive": true
+    },
+    {
+      "skuCode": "1065",
+      "name": "Herbal Aloe Concentrate - Mango (473ml)",
+      "category": "RETAIL_UNIT",
+      "subGroup": "RETAIL_ALOE",
+      "defaultPrice": 0,
+      "colorHex": "#FFB300",
+      "inventoryKey": "inv_aloe_mango",
+      "isActive": true
+    },
+    {
+      "skuCode": "2121",
+      "name": "Herbal Concentrate - Honey Ginger (102g)",
+      "category": "RETAIL_UNIT",
+      "subGroup": "RETAIL_TEA",
+      "defaultPrice": 0,
+      "colorHex": "#D84315",
+      "inventoryKey": "inv_tea_honey_ginger",
+      "isActive": true
+    },
+    {
+      "skuCode": "0237",
+      "name": "N.R.G. Instant Tea Raw Guarana (60g)",
+      "category": "RETAIL_UNIT",
+      "subGroup": "RETAIL_TEA",
+      "defaultPrice": 0,
+      "colorHex": "#6D4C41",
+      "inventoryKey": "inv_tea_nrg_guarana",
+      "isActive": true
+    },
+    {
+      "skuCode": "0084",
+      "name": "Green Tea Pomegranate (48g)",
+      "category": "RETAIL_UNIT",
+      "subGroup": "RETAIL_TEA",
+      "defaultPrice": 0,
+      "colorHex": "#AD1457",
+      "inventoryKey": "inv_tea_green_pomegranate",
+      "isActive": true
+    },
+    {
+      "skuCode": "0242",
+      "name": "Personalized Protein Powder (PPP) (240g)",
+      "category": "RETAIL_UNIT",
+      "subGroup": "RETAIL_BOOSTER",
+      "defaultPrice": 0,
+      "colorHex": "#1976D2",
+      "inventoryKey": "inv_booster_ppp",
+      "isActive": true
+    },
+    {
+      "skuCode": "2864",
+      "name": "Herbalife Mixed Fiber (Apple) (210g)",
+      "category": "RETAIL_UNIT",
+      "subGroup": "RETAIL_BOOSTER",
+      "defaultPrice": 0,
+      "colorHex": "#689F38",
+      "inventoryKey": "inv_booster_mixed_fiber",
+      "isActive": true
+    },
+    {
+      "skuCode": "0056",
+      "name": "Collagen Plus Powder (Orange) (300g)",
+      "category": "RETAIL_UNIT",
+      "subGroup": "RETAIL_BOOSTER",
+      "defaultPrice": 0,
+      "colorHex": "#F57C00",
+      "inventoryKey": "inv_booster_collagen",
+      "isActive": true
+    }
+  ]
+}
