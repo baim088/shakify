@@ -48,3 +48,7 @@ Desktop.ini
 
 # Cache / Artifact Sementara Agent
 .antislop-pixel/
+
+.agents/
+AGENTS.md
+docs/
