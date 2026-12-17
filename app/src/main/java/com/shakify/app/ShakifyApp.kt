@@ -12,4 +12,8 @@ class ShakifyApp : Application() {
         super.onCreate()
         container = AppContainer(this)
     }
+
+    fun reloadContainer() {
+        container = AppContainer(this)
+    }
 }
