@@ -61,6 +61,7 @@ import com.shakify.app.ui.UiState
 import com.shakify.app.ui.components.EmptyStateView
 import com.shakify.app.ui.components.ErrorStateView
 import com.shakify.app.ui.components.LoadingStateView
+import com.shakify.app.ui.components.ProductThumbnail
 import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
 import com.shakify.app.ui.components.ShakifyCard
@@ -316,7 +317,7 @@ private fun InventoryTopBar(onBack: () -> Unit) {
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Kembali ke Rekap",
+                contentDescription = "Kembali ke Pengaturan",
                 tint = TextCharcoal
             )
         }
@@ -384,14 +385,19 @@ private fun InventoryItemCard(
     onClickReduce: () -> Unit
 ) {
     ShakifyCard {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(ShakifyDimensions.cardPadding),
-            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
         ) {
+            ProductThumbnail(
+                name = item.name,
+                size = 52.dp
+            )
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
@@ -417,6 +423,16 @@ private fun InventoryItemCard(
                     StatusChip(type = StatusChipType.STOK_MENIPIS)
                 }
             }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = ShakifyDimensions.cardPadding,
+                    end = ShakifyDimensions.cardPadding,
+                    bottom = ShakifyDimensions.cardPadding
+                )
+        ) {
 
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),

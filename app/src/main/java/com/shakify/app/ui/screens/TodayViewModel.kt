@@ -9,6 +9,7 @@ import com.shakify.app.data.local.entity.InventoryItemEntity
 import com.shakify.app.data.local.entity.OrderType
 import com.shakify.app.data.local.entity.PaymentEntity
 import com.shakify.app.data.local.entity.PaymentMethod
+import com.shakify.app.data.local.entity.ProductCategory
 import com.shakify.app.data.local.entity.ProductEntity
 import com.shakify.app.data.local.entity.TransactionItemEntity
 import com.shakify.app.data.repository.CatalogRepository
@@ -40,7 +41,11 @@ data class TodaySummaryMetrics(
     val activeQueueCount: Int,
     val totalOmzet: Long,
     val paidReceivedToday: Long,
-    val kasbonToday: Long
+    val kasbonToday: Long,
+    val cupsSoldToday: Int = 0,
+    val totalOutstandingDebt: Long = 0L,
+    val unpaidCustomerCount: Int = 0,
+    val lowStockItems: List<InventoryItemEntity> = emptyList()
 )
 
 data class TodayUiContent(
@@ -81,16 +86,34 @@ class TodayViewModel(
 
     val uiState: StateFlow<UiState<TodayUiContent>> = combine(
         todayOrdersAndPayments,
+        orderRepository.observeUnpaidOrPartial(),
         customerRepository.observeAllCustomers(),
         catalogRepository.observeActiveProducts(),
         inventoryRepository.observeAllInventory()
-    ) { (orders, payments), customers, products, inventoryList ->
+    ) { (orders, payments), unpaidOrders, customers, products, inventoryList ->
         val activeQueue = orders
             .filter { !it.transaction.isServingDone && it.transaction.orderType != OrderType.RETAIL_ONLY }
             .sortedBy { it.transaction.date }
         val completedToday = orders
             .filter { it.transaction.isServingDone || it.transaction.orderType == OrderType.RETAIL_ONLY }
             .sortedByDescending { it.transaction.date }
+
+        val productCategoryById = products.associate { it.id to it.category }
+        val cupsSoldToday = orders.sumOf { tx ->
+            tx.items.sumOf { item ->
+                val cat = item.productId?.let { productCategoryById[it] }
+                if (cat == ProductCategory.SERVING_MAIN || (cat == null && tx.transaction.orderType != OrderType.RETAIL_ONLY)) {
+                    item.qty
+                } else {
+                    0
+                }
+            }
+        }
+        val totalOutstandingDebt = unpaidOrders.sumOf {
+            (it.transaction.totalAmount - it.transaction.paidAmount).coerceAtLeast(0L)
+        }
+        val unpaidCustomerCount = unpaidOrders.map { it.customer.id }.distinct().size
+        val lowStockItems = inventoryList.filter { it.isActive && it.sealedQty <= it.lowStockThreshold }
 
         val metrics = TodaySummaryMetrics(
             totalOrders = orders.size,
@@ -99,7 +122,11 @@ class TodayViewModel(
             paidReceivedToday = payments.sumOf { it.amount },
             kasbonToday = orders.sumOf {
                 (it.transaction.totalAmount - it.transaction.paidAmount).coerceAtLeast(0L)
-            }
+            },
+            cupsSoldToday = cupsSoldToday,
+            totalOutstandingDebt = totalOutstandingDebt,
+            unpaidCustomerCount = unpaidCustomerCount,
+            lowStockItems = lowStockItems
         )
 
         UiState.Success(

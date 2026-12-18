@@ -1,8 +1,6 @@
 package com.shakify.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -63,6 +60,7 @@ import com.shakify.app.ui.UiState
 import com.shakify.app.ui.components.EmptyStateView
 import com.shakify.app.ui.components.ErrorStateView
 import com.shakify.app.ui.components.LoadingStateView
+import com.shakify.app.ui.components.ProductThumbnail
 import com.shakify.app.ui.components.RupiahText
 import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
@@ -295,7 +293,7 @@ private fun CatalogTopBar(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Kembali ke Rekap",
+                contentDescription = "Kembali ke Pengaturan",
                 tint = TextCharcoal
             )
         }
@@ -335,12 +333,10 @@ private fun ProductCatalogCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(14.dp)
-                        .clip(CircleShape)
-                        .background(parseCatalogColor(product.colorHex))
-                        .border(1.dp, BorderControl, CircleShape)
+                ProductThumbnail(
+                    name = product.name,
+                    colorHex = product.colorHex,
+                    size = 48.dp
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(

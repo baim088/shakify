@@ -14,10 +14,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,10 +51,10 @@ enum class ShakifyTab(
     val label: String,
     val icon: ImageVector
 ) {
-    HARI_INI(
-        route = "hari_ini",
-        label = "Hari Ini",
-        icon = Icons.AutoMirrored.Outlined.ReceiptLong
+    BERANDA(
+        route = "beranda",
+        label = "Beranda",
+        icon = Icons.Outlined.Home
     ),
     BELUM_BAYAR(
         route = "belum_bayar",
@@ -174,7 +174,7 @@ fun ShakifyBottomBar(
 private fun ShakifyBottomBarPreview() {
     ShakifyTheme {
         ShakifyBottomBar(
-            currentRoute = ShakifyTab.HARI_INI.route,
+            currentRoute = ShakifyTab.BERANDA.route,
             unpaidCustomerCount = 3,
             onSelectTab = {}
         )

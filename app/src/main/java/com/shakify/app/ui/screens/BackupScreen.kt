@@ -116,7 +116,7 @@ fun BackupScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Kembali ke Rekap",
+                        contentDescription = "Kembali ke Pengaturan",
                         tint = TextCharcoal
                     )
                 }

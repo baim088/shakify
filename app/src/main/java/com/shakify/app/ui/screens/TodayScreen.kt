@@ -1,6 +1,8 @@
 package com.shakify.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,14 +23,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,10 +43,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.shakify.app.data.local.dao.TransactionWithDetails
 import com.shakify.app.data.local.entity.CustomerEntity
+import com.shakify.app.data.local.entity.InventoryItemEntity
 import com.shakify.app.data.local.entity.OrderType
 import com.shakify.app.data.local.entity.PaymentMethod
 import com.shakify.app.data.local.entity.PaymentStatus
@@ -61,11 +75,17 @@ import com.shakify.app.ui.components.StatusChipType
 import com.shakify.app.ui.components.formatRupiah
 import com.shakify.app.ui.components.formatTimeIndo
 import com.shakify.app.ui.theme.AppBackground
+import com.shakify.app.ui.theme.BorderControl
 import com.shakify.app.ui.theme.BorderSubtle
+import com.shakify.app.ui.theme.DebtBackground
+import com.shakify.app.ui.theme.DebtForeground
+import com.shakify.app.ui.theme.LowStockBackground
+import com.shakify.app.ui.theme.LowStockForeground
 import com.shakify.app.ui.theme.OnPrimary
 import com.shakify.app.ui.theme.PrimaryGreen
 import com.shakify.app.ui.theme.ShakifyDimensions
 import com.shakify.app.ui.theme.ShakifyTheme
+import com.shakify.app.ui.theme.SurfaceWhite
 import com.shakify.app.ui.theme.TextCharcoal
 import com.shakify.app.ui.theme.TextSecondary
 import com.shakify.app.ui.theme.tabularNumbers
@@ -79,6 +99,9 @@ fun TodayScreen(
     state: UiState<TodayUiContent>,
     onRetry: () -> Unit,
     onOpenNewOrder: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenUnpaid: () -> Unit,
+    onOpenInventory: () -> Unit,
     onToggleStage: (TransactionWithDetails, ServingStage, Boolean) -> Unit,
     onMarkTakeAwayDone: (Long) -> Unit,
     onSettleTransaction: (Long, PaymentMethod) -> Unit,
@@ -130,9 +153,9 @@ fun TodayScreen(
                         .statusBarsPadding()
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    TodayHeader(dateLabel = todayFormatted)
+                    BerandaHeader(dateLabel = todayFormatted, onOpenSettings = onOpenSettings)
                     Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
-                    LoadingStateView(message = "Memuat antrean hari ini...")
+                    LoadingStateView(message = "Memuat beranda hari ini...")
                 }
             }
 
@@ -144,7 +167,7 @@ fun TodayScreen(
                         .statusBarsPadding()
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    TodayHeader(dateLabel = todayFormatted)
+                    BerandaHeader(dateLabel = todayFormatted, onOpenSettings = onOpenSettings)
                     Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     ErrorStateView(
                         message = state.message,
@@ -169,11 +192,26 @@ fun TodayScreen(
                     verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
                 ) {
                     item(key = "header") {
-                        TodayHeader(dateLabel = todayFormatted)
+                        BerandaHeader(
+                            dateLabel = todayFormatted,
+                            onOpenSettings = onOpenSettings
+                        )
                     }
 
-                    item(key = "summary") {
-                        TodaySummaryRow(metrics = content.metrics)
+                    item(key = "dashboard_metrics") {
+                        BerandaDashboardGrid(
+                            metrics = content.metrics,
+                            onOpenUnpaid = onOpenUnpaid
+                        )
+                    }
+
+                    if (content.metrics.lowStockItems.isNotEmpty()) {
+                        item(key = "low_stock_banner") {
+                            BerandaLowStockBanner(
+                                items = content.metrics.lowStockItems,
+                                onClick = onOpenInventory
+                            )
+                        }
                     }
 
                     if (content.activeQueue.isEmpty() && content.completedToday.isEmpty()) {
@@ -258,74 +296,270 @@ fun TodayScreen(
 }
 
 @Composable
-private fun TodayHeader(dateLabel: String) {
-    Column {
-        Text(
-            text = "Hari Ini",
-            style = MaterialTheme.typography.headlineMedium,
-            color = TextCharcoal
-        )
-        Spacer(modifier = Modifier.height(ShakifyDimensions.spaceXs))
-        Text(
-            text = dateLabel,
-            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
-            color = TextSecondary
+private fun BerandaHeader(
+    dateLabel: String,
+    onOpenSettings: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = ShakifyDimensions.spaceSm)
+        ) {
+            Text(
+                text = "Beranda",
+                style = MaterialTheme.typography.headlineMedium,
+                color = TextCharcoal
+            )
+            Spacer(modifier = Modifier.height(ShakifyDimensions.spaceXs))
+            Text(
+                text = dateLabel,
+                style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                color = TextSecondary
+            )
+        }
+        val shape = RoundedCornerShape(ShakifyDimensions.radiusControl)
+        Surface(
+            onClick = onOpenSettings,
+            shape = shape,
+            color = SurfaceWhite,
+            border = BorderStroke(ShakifyDimensions.borderWidth, BorderControl),
+            modifier = Modifier
+                .heightIn(min = ShakifyDimensions.touchMin)
+                .clip(shape)
+                .semantics { role = Role.Button }
+        ) {
+            Row(
+                modifier = Modifier.padding(
+                    horizontal = ShakifyDimensions.spaceMd,
+                    vertical = ShakifyDimensions.spaceSm
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Settings,
+                    contentDescription = null,
+                    tint = PrimaryGreen,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = "Pengaturan",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TextCharcoal
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BerandaDashboardGrid(
+    metrics: TodaySummaryMetrics,
+    onOpenUnpaid: () -> Unit
+) {
+    val fontScale = LocalDensity.current.fontScale
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val singleColumn = maxWidth < 310.dp || fontScale >= 1.25f
+        if (singleColumn) {
+            Column(verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)) {
+                IncomeMetricCard(metrics = metrics)
+                OrdersMetricCard(metrics = metrics)
+                QueueMetricCard(metrics = metrics)
+                OutstandingDebtMetricCard(metrics = metrics, onClick = onOpenUnpaid)
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
+                ) {
+                    IncomeMetricCard(metrics = metrics, modifier = Modifier.weight(1f))
+                    OrdersMetricCard(metrics = metrics, modifier = Modifier.weight(1f))
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
+                ) {
+                    QueueMetricCard(metrics = metrics, modifier = Modifier.weight(1f))
+                    OutstandingDebtMetricCard(
+                        metrics = metrics,
+                        onClick = onOpenUnpaid,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IncomeMetricCard(
+    metrics: TodaySummaryMetrics,
+    modifier: Modifier = Modifier
+) {
+    DashboardStatCard(
+        label = "Uang Masuk Hari Ini",
+        subtext = if (metrics.kasbonToday > 0L) {
+            "Omzet ${formatRupiah(metrics.totalOmzet)}"
+        } else {
+            "Tunai & transfer hari ini"
+        },
+        modifier = modifier
+    ) {
+        RupiahText(
+            amount = metrics.paidReceivedToday,
+            style = MaterialTheme.typography.titleLarge,
+            color = PrimaryGreen
         )
     }
 }
 
 @Composable
-private fun TodaySummaryRow(metrics: TodaySummaryMetrics) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
+private fun OrdersMetricCard(
+    metrics: TodaySummaryMetrics,
+    modifier: Modifier = Modifier
+) {
+    DashboardStatCard(
+        label = "Order & Gelas",
+        subtext = "${metrics.cupsSoldToday} gelas terjual",
+        modifier = modifier
     ) {
-        ShakifyCard(modifier = Modifier.weight(1f)) {
-            Column(
-                modifier = Modifier.padding(ShakifyDimensions.cardPadding),
-                verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
-            ) {
+        Text(
+            text = "${metrics.totalOrders} order",
+            style = MaterialTheme.typography.titleLarge.tabularNumbers(),
+            color = TextCharcoal
+        )
+    }
+}
+
+@Composable
+private fun QueueMetricCard(
+    metrics: TodaySummaryMetrics,
+    modifier: Modifier = Modifier
+) {
+    DashboardStatCard(
+        label = "Sedang Diseduh",
+        subtext = if (metrics.activeQueueCount > 0) "Menunggu penyajian" else "Semua selesai",
+        modifier = modifier
+    ) {
+        Text(
+            text = "${metrics.activeQueueCount} antrean",
+            style = MaterialTheme.typography.titleLarge.tabularNumbers(),
+            color = TextCharcoal
+        )
+    }
+}
+
+@Composable
+private fun OutstandingDebtMetricCard(
+    metrics: TodaySummaryMetrics,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val hasDebt = metrics.totalOutstandingDebt > 0L
+    DashboardStatCard(
+        label = "Kasbon Beredar",
+        subtext = if (metrics.unpaidCustomerCount > 0) {
+            "${metrics.unpaidCustomerCount} pelanggan belum lunas"
+        } else {
+            "Tidak ada kasbon"
+        },
+        containerColor = if (hasDebt) DebtBackground else SurfaceWhite,
+        borderColor = if (hasDebt) DebtForeground else BorderSubtle,
+        onClick = onClick,
+        modifier = modifier
+    ) {
+        RupiahText(
+            amount = metrics.totalOutstandingDebt,
+            style = MaterialTheme.typography.titleLarge,
+            color = if (hasDebt) DebtForeground else TextCharcoal
+        )
+    }
+}
+
+@Composable
+private fun DashboardStatCard(
+    label: String,
+    subtext: String,
+    modifier: Modifier = Modifier,
+    containerColor: Color = SurfaceWhite,
+    borderColor: Color = BorderSubtle,
+    onClick: (() -> Unit)? = null,
+    valueContent: @Composable () -> Unit
+) {
+    ShakifyCard(
+        modifier = modifier,
+        containerColor = containerColor,
+        borderColor = borderColor,
+        onClick = onClick
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(ShakifyDimensions.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary
+            )
+            valueContent()
+            Text(
+                text = subtext,
+                style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                color = TextSecondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun BerandaLowStockBanner(
+    items: List<InventoryItemEntity>,
+    onClick: () -> Unit
+) {
+    val previewNames = items.take(2).joinToString(", ") { it.name }
+    val suffix = if (items.size > 2) ", +${items.size - 2} lainnya" else ""
+    ShakifyCard(
+        containerColor = LowStockBackground,
+        borderColor = LowStockForeground,
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(ShakifyDimensions.cardPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.WarningAmber,
+                contentDescription = null,
+                tint = LowStockForeground
+            )
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Pesanan",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
+                    text = "${items.size} kaleng segel menipis",
+                    style = MaterialTheme.typography.titleSmall.tabularNumbers(),
+                    color = LowStockForeground
                 )
                 Text(
-                    text = metrics.totalOrders.toString(),
-                    style = MaterialTheme.typography.headlineLarge.tabularNumbers(),
+                    text = "$previewNames$suffix",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = TextCharcoal
                 )
-                Text(
-                    text = if (metrics.activeQueueCount > 0) "${metrics.activeQueueCount} antrean aktif" else "Semua selesai",
-                    style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
-                    color = TextSecondary
-                )
             }
-        }
-        ShakifyCard(modifier = Modifier.weight(1.3f)) {
-            Column(
-                modifier = Modifier.padding(ShakifyDimensions.cardPadding),
-                verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
-            ) {
-                Text(
-                    text = "Omzet Hari Ini",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
-                )
-                RupiahText(
-                    amount = metrics.totalOmzet,
-                    style = MaterialTheme.typography.headlineSmall
-                )
-                Text(
-                    text = if (metrics.kasbonToday > 0L) {
-                        "Masuk ${formatRupiah(metrics.paidReceivedToday)}"
-                    } else {
-                        "Uang masuk hari ini"
-                    },
-                    style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
-                    color = TextSecondary
-                )
-            }
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = "Buka stok kaleng",
+                tint = LowStockForeground
+            )
         }
     }
 }
@@ -556,7 +790,7 @@ private fun TodayScreenPreview() {
             productNameSnapshot = "Paket Harian Lengkap",
             qty = 1,
             unitPrice = 45000L,
-            variantNote = "Shake: Dingin (Pakai Es Batu), Rasa: Dutch Chocolate"
+            variantNote = "Shake: Pakai Es Batu, Rasa: Dutch Chocolate"
         )
     )
     val sampleQueue = listOf(TransactionWithDetails(sampleTx, sampleCustomer, sampleItems))
@@ -567,11 +801,14 @@ private fun TodayScreenPreview() {
                     activeQueue = sampleQueue,
                     completedToday = emptyList(),
                     metrics = TodaySummaryMetrics(
-                        totalOrders = 1,
+                        totalOrders = 3,
                         activeQueueCount = 1,
-                        totalOmzet = 45000L,
-                        paidReceivedToday = 0L,
-                        kasbonToday = 45000L
+                        totalOmzet = 135000L,
+                        paidReceivedToday = 90000L,
+                        kasbonToday = 45000L,
+                        cupsSoldToday = 3,
+                        totalOutstandingDebt = 45000L,
+                        unpaidCustomerCount = 1
                     ),
                     customers = listOf(sampleCustomer),
                     activeProducts = emptyList(),
@@ -580,6 +817,9 @@ private fun TodayScreenPreview() {
             ),
             onRetry = {},
             onOpenNewOrder = {},
+            onOpenSettings = {},
+            onOpenUnpaid = {},
+            onOpenInventory = {},
             onToggleStage = { _, _, _ -> },
             onMarkTakeAwayDone = {},
             onSettleTransaction = { _, _ -> }
