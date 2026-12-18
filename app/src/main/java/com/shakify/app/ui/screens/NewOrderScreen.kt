@@ -2,7 +2,6 @@ package com.shakify.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +27,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -80,6 +78,7 @@ import com.shakify.app.ui.components.AddonQuantityChip
 import com.shakify.app.ui.components.ErrorStateView
 import com.shakify.app.ui.components.FlavorChip
 import com.shakify.app.ui.components.LoadingStateView
+import com.shakify.app.ui.components.ProductThumbnail
 import com.shakify.app.ui.components.QuantityStepper
 import com.shakify.app.ui.components.RupiahText
 import com.shakify.app.ui.components.ShakifyButton
@@ -91,7 +90,6 @@ import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
 import com.shakify.app.ui.components.formatRupiah
 import com.shakify.app.ui.components.formatStockCount
-import com.shakify.app.ui.components.parseCatalogColor
 import com.shakify.app.ui.theme.AppBackground
 import com.shakify.app.ui.theme.BorderControl
 import com.shakify.app.ui.theme.BorderSubtle
@@ -117,7 +115,7 @@ private enum class CatalogTab {
     RETAIL
 }
 
-private enum class DrinkTemp(val label: String) {
+private enum class AloeTemp(val label: String) {
     COLD("Dingin (Es)"),
     WARM("Hangat")
 }
@@ -243,7 +241,7 @@ private fun NewOrderFormContent(
     var drinkOrderType by remember { mutableStateOf(OrderType.DINE_IN) }
     var selectedBaseProduct by remember { mutableStateOf<ProductEntity?>(null) }
     var autoPromotedToPaket by remember { mutableStateOf(false) }
-    var selectedDrinkTemp by remember { mutableStateOf(DrinkTemp.COLD) }
+    var selectedAloeTemp by remember { mutableStateOf(AloeTemp.COLD) }
     var selectedShakeIce by remember { mutableStateOf(ShakeIceOption.WITH_ICE) }
     var selectedAloeFlavor by remember { mutableStateOf<ProductEntity?>(null) }
     var selectedTeaFlavor by remember { mutableStateOf<ProductEntity?>(null) }
@@ -302,7 +300,7 @@ private fun NewOrderFormContent(
         selectedAloeFlavor,
         selectedTeaFlavor,
         selectedShakeFlavor,
-        selectedDrinkTemp,
+        selectedAloeTemp,
         selectedShakeIce,
         addonQuantities.toMap(),
         retailQuantities.toMap(),
@@ -312,18 +310,21 @@ private fun NewOrderFormContent(
         buildList {
             selectedBaseProduct?.let { base ->
                 val baseNameLower = base.name.lowercase()
-                val hasAloeOrTea = "paket" in baseNameLower || "aloe" in baseNameLower || "teh" in baseNameLower
+                val hasAloe = "paket" in baseNameLower || "aloe" in baseNameLower
+                val hasTea = "paket" in baseNameLower || "teh" in baseNameLower
                 val hasShake = "paket" in baseNameLower || "shake" in baseNameLower
                 val noteParts = buildList {
-                    if (hasAloeOrTea) {
-                        val tempPrefix = if (hasShake) "Aloe/Teh: ${selectedDrinkTemp.label}" else selectedDrinkTemp.label
-                        add(tempPrefix)
+                    if (hasAloe) {
+                        add("Aloe: ${selectedAloeTemp.label}")
+                    }
+                    if (hasTea) {
+                        add("Teh: Hangat")
                     }
                     if (hasShake) {
                         add("Shake: ${selectedShakeIce.label}")
                     }
-                    selectedAloeFlavor?.let { add("Aloe: ${it.name}") }
-                    selectedTeaFlavor?.let { add("Teh: ${it.name}") }
+                    selectedAloeFlavor?.let { add("Varian Aloe: ${it.name}") }
+                    selectedTeaFlavor?.let { add("Varian Teh: ${it.name}") }
                     selectedShakeFlavor?.let { add("Rasa: ${it.name}") }
                     if (autoPromotedToPaket) {
                         add("Termasuk semua add-on: ${addonProducts.joinToString(", ") { it.name }}")
@@ -693,7 +694,7 @@ private fun NewOrderFormContent(
                                             val aloeName = selectedAloeFlavor?.name ?: "Default"
                                             val teaName = selectedTeaFlavor?.name ?: "Default"
                                             Text(
-                                                text = "Aloe: $aloeName | Teh: $teaName (${selectedDrinkTemp.label})",
+                                                text = "Aloe: $aloeName (${selectedAloeTemp.label}) | Teh: $teaName (Hangat)",
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 color = TextSecondary
                                             )
@@ -708,7 +709,7 @@ private fun NewOrderFormContent(
                                     if (expandAloeTeaCustomizer) {
                                         HorizontalDivider(color = BorderSubtle)
                                         Text(
-                                            text = "Suhu Aloe & Teh",
+                                            text = "Suhu Aloe",
                                             style = MaterialTheme.typography.titleSmall,
                                             color = TextCharcoal
                                         )
@@ -716,11 +717,11 @@ private fun NewOrderFormContent(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
                                         ) {
-                                            DrinkTemp.entries.forEach { temp ->
+                                            AloeTemp.entries.forEach { temp ->
                                                 OrderOptionChip(
                                                     label = temp.label,
-                                                    selected = selectedDrinkTemp == temp,
-                                                    onClick = { selectedDrinkTemp = temp },
+                                                    selected = selectedAloeTemp == temp,
+                                                    onClick = { selectedAloeTemp = temp },
                                                     modifier = Modifier.weight(1f)
                                                 )
                                             }
@@ -736,7 +737,7 @@ private fun NewOrderFormContent(
                                         }
                                         if (teaFlavors.isNotEmpty()) {
                                             FlavorSwatchGrid(
-                                                title = "Varian Teh",
+                                                title = "Varian Teh (Disajikan Hangat)",
                                                 flavors = teaFlavors,
                                                 selectedFlavor = selectedTeaFlavor,
                                                 inventoryById = inventoryById,
@@ -747,36 +748,38 @@ private fun NewOrderFormContent(
                                 }
                             }
                         } else if (showAloe || showTea) {
-                            Text(
-                                text = "Suhu Penyajian",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = TextCharcoal
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
-                            ) {
-                                DrinkTemp.entries.forEach { temp ->
-                                    OrderOptionChip(
-                                        label = temp.label,
-                                        selected = selectedDrinkTemp == temp,
-                                        onClick = { selectedDrinkTemp = temp },
-                                        modifier = Modifier.weight(1f)
+                            if (showAloe) {
+                                Text(
+                                    text = "Suhu Aloe",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = TextCharcoal
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
+                                ) {
+                                    AloeTemp.entries.forEach { temp ->
+                                        OrderOptionChip(
+                                            label = temp.label,
+                                            selected = selectedAloeTemp == temp,
+                                            onClick = { selectedAloeTemp = temp },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                                if (aloeFlavors.isNotEmpty()) {
+                                    FlavorSwatchGrid(
+                                        title = "Varian Aloe",
+                                        flavors = aloeFlavors,
+                                        selectedFlavor = selectedAloeFlavor,
+                                        inventoryById = inventoryById,
+                                        onSelect = { selectedAloeFlavor = if (selectedAloeFlavor?.id == it.id) null else it }
                                     )
                                 }
                             }
-                            if (showAloe && aloeFlavors.isNotEmpty()) {
-                                FlavorSwatchGrid(
-                                    title = "Varian Aloe",
-                                    flavors = aloeFlavors,
-                                    selectedFlavor = selectedAloeFlavor,
-                                    inventoryById = inventoryById,
-                                    onSelect = { selectedAloeFlavor = if (selectedAloeFlavor?.id == it.id) null else it }
-                                )
-                            }
                             if (showTea && teaFlavors.isNotEmpty()) {
                                 FlavorSwatchGrid(
-                                    title = "Varian Teh",
+                                    title = "Varian Teh (Disajikan Hangat)",
                                     flavors = teaFlavors,
                                     selectedFlavor = selectedTeaFlavor,
                                     inventoryById = inventoryById,
@@ -958,7 +961,7 @@ private fun NewOrderTopBar(onBack: () -> Unit) {
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Kembali ke Hari Ini",
+                contentDescription = "Kembali ke Beranda",
                 tint = TextCharcoal
             )
         }
@@ -1340,12 +1343,10 @@ private fun RetailOrderRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(12.dp)
-                    .clip(CircleShape)
-                    .background(parseCatalogColor(product.colorHex))
-                    .border(1.dp, BorderControl, CircleShape)
+            ProductThumbnail(
+                name = product.name,
+                colorHex = product.colorHex,
+                size = 52.dp
             )
             Column(
                 modifier = Modifier.weight(1f),
