@@ -11,35 +11,36 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.RestaurantMenu
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.RestaurantMenu
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -64,12 +66,27 @@ import com.shakify.app.ui.components.LoadingStateView
 import com.shakify.app.ui.components.RupiahText
 import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
+import com.shakify.app.ui.components.ShakifyCard
+import com.shakify.app.ui.components.ShakifyDialog
+import com.shakify.app.ui.components.ShakifyTextField
 import com.shakify.app.ui.components.parseCatalogColor
-import com.shakify.app.ui.theme.ShakifyColors
-import com.shakify.app.ui.theme.ShakifyRadius
-import com.shakify.app.ui.theme.ShakifySpacing
-import com.shakify.app.ui.theme.ShakifyTextStyles
+import com.shakify.app.ui.theme.AppBackground
+import com.shakify.app.ui.theme.BorderControl
+import com.shakify.app.ui.theme.BorderSubtle
+import com.shakify.app.ui.theme.DisabledBackground
+import com.shakify.app.ui.theme.DisabledText
+import com.shakify.app.ui.theme.OnPrimaryContainer
+import com.shakify.app.ui.theme.PaidBackground
+import com.shakify.app.ui.theme.PaidForeground
+import com.shakify.app.ui.theme.PrimaryContainer
+import com.shakify.app.ui.theme.PrimaryGreen
+import com.shakify.app.ui.theme.ShakifyDimensions
 import com.shakify.app.ui.theme.ShakifyTheme
+import com.shakify.app.ui.theme.SurfaceVariant
+import com.shakify.app.ui.theme.SurfaceWhite
+import com.shakify.app.ui.theme.TextCharcoal
+import com.shakify.app.ui.theme.TextSecondary
+import com.shakify.app.ui.theme.tabularNumbers
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -92,7 +109,8 @@ fun ProductCatalogScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = ShakifyColors.Background,
+        containerColor = AppBackground,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
         when (state) {
@@ -101,10 +119,11 @@ fun ProductCatalogScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(horizontal = ShakifySpacing.space5, vertical = ShakifySpacing.space4)
+                        .statusBarsPadding()
+                        .padding(ShakifyDimensions.screenPadding)
                 ) {
                     CatalogTopBar(onBack = onBack)
-                    Spacer(modifier = Modifier.height(ShakifySpacing.space4))
+                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     LoadingStateView(message = "Memuat master menu...")
                 }
             }
@@ -114,10 +133,11 @@ fun ProductCatalogScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(horizontal = ShakifySpacing.space5, vertical = ShakifySpacing.space4)
+                        .statusBarsPadding()
+                        .padding(ShakifyDimensions.screenPadding)
                 ) {
                     CatalogTopBar(onBack = onBack)
-                    Spacer(modifier = Modifier.height(ShakifySpacing.space4))
+                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     ErrorStateView(message = state.message, onRetry = onRetry)
                 }
             }
@@ -127,12 +147,10 @@ fun ProductCatalogScreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding),
-                    contentPadding = PaddingValues(
-                        horizontal = ShakifySpacing.space5,
-                        vertical = ShakifySpacing.space4
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                        .padding(innerPadding)
+                        .statusBarsPadding(),
+                    contentPadding = PaddingValues(ShakifyDimensions.screenPadding),
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
                 ) {
                     item(key = "topbar") {
                         CatalogTopBar(
@@ -142,70 +160,70 @@ fun ProductCatalogScreen(
                     }
 
                     item(key = "search") {
-                        OutlinedTextField(
+                        ShakifyTextField(
                             value = searchQuery,
                             onValueChange = onSearchQueryChange,
-                            label = { Text("Cari nama menu atau produk") },
+                            label = "Cari menu",
+                            placeholder = "Ketik nama menu atau produk",
                             leadingIcon = {
                                 Icon(
-                                    imageVector = Icons.Rounded.Search,
+                                    imageVector = Icons.Outlined.Search,
                                     contentDescription = null,
-                                    tint = ShakifyColors.TextMuted
+                                    tint = TextSecondary
                                 )
                             },
-                            trailingIcon = {
-                                if (searchQuery.isNotEmpty()) {
+                            trailingIcon = if (searchQuery.isNotEmpty()) {
+                                {
                                     IconButton(
                                         onClick = { onSearchQueryChange("") },
-                                        modifier = Modifier.size(48.dp)
+                                        modifier = Modifier.size(ShakifyDimensions.touchMin)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Close,
                                             contentDescription = "Hapus pencarian",
-                                            tint = ShakifyColors.TextSecondary
+                                            tint = TextSecondary
                                         )
                                     }
                                 }
-                            },
-                            singleLine = true,
-                            shape = RoundedCornerShape(ShakifyRadius.small),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 52.dp)
+                            } else null
                         )
                     }
 
                     item(key = "filters") {
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2),
-                            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
+                            horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm),
+                            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
                         ) {
                             CatalogCategoryFilter.entries.forEach { filter ->
+                                val selected = selectedFilter == filter
+                                val shape = RoundedCornerShape(ShakifyDimensions.radiusControl)
                                 Surface(
-                                    onClick = { onSelectFilter(filter) },
-                                    shape = RoundedCornerShape(ShakifyRadius.pill),
-                                    color = if (selectedFilter == filter) ShakifyColors.PrimarySoft else ShakifyColors.Surface,
+                                    shape = shape,
+                                    color = if (selected) PrimaryContainer else SurfaceWhite,
                                     border = BorderStroke(
-                                        width = if (selectedFilter == filter) 1.5.dp else 1.dp,
-                                        color = if (selectedFilter == filter) ShakifyColors.Primary else ShakifyColors.Border
+                                        width = if (selected) ShakifyDimensions.focusBorderWidth else ShakifyDimensions.borderWidth,
+                                        color = if (selected) PrimaryGreen else BorderControl
                                     ),
-                                    modifier = Modifier.heightIn(min = 48.dp)
+                                    modifier = Modifier
+                                        .heightIn(min = ShakifyDimensions.touchMin)
+                                        .clip(shape)
+                                        .selectable(
+                                            selected = selected,
+                                            role = Role.Tab,
+                                            onClick = { onSelectFilter(filter) }
+                                        )
                                 ) {
                                     Box(
                                         contentAlignment = Alignment.Center,
                                         modifier = Modifier.padding(
-                                            horizontal = ShakifySpacing.space4,
-                                            vertical = ShakifySpacing.space2
+                                            horizontal = ShakifyDimensions.spaceLg,
+                                            vertical = ShakifyDimensions.spaceSm
                                         )
                                     ) {
                                         Text(
                                             text = filter.label,
-                                            style = ShakifyTextStyles.button,
-                                            color = if (selectedFilter == filter) {
-                                                ShakifyColors.PrimaryStrong
-                                            } else {
-                                                ShakifyColors.TextPrimary
-                                            }
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = if (selected) OnPrimaryContainer else TextCharcoal
                                         )
                                     }
                                 }
@@ -216,7 +234,7 @@ fun ProductCatalogScreen(
                     if (content.products.isEmpty()) {
                         item(key = "empty_catalog") {
                             EmptyStateView(
-                                icon = Icons.Rounded.RestaurantMenu,
+                                icon = Icons.Outlined.RestaurantMenu,
                                 title = "Menu tidak ditemukan",
                                 description = "Tidak ada produk yang cocok dengan filter atau kata kunci pencarian.",
                                 actionLabel = "Reset Filter",
@@ -269,28 +287,28 @@ private fun CatalogTopBar(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
+        horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
     ) {
         IconButton(
             onClick = onBack,
-            modifier = Modifier.size(48.dp)
+            modifier = Modifier.size(ShakifyDimensions.touchMin)
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = "Kembali ke Rekap",
-                tint = ShakifyColors.TextPrimary
+                tint = TextCharcoal
             )
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "Master Menu & Harga",
-                style = ShakifyTextStyles.pageTitle,
-                color = ShakifyColors.TextPrimary
+                style = MaterialTheme.typography.headlineMedium,
+                color = TextCharcoal
             )
             Text(
                 text = subtitle,
-                style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-                color = ShakifyColors.TextSecondary
+                style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                color = TextSecondary
             )
         }
     }
@@ -302,62 +320,44 @@ private fun ProductCatalogCard(
     onClickEditPrice: () -> Unit,
     onToggleActive: (Boolean) -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(ShakifyRadius.card),
-        colors = CardDefaults.cardColors(
-            containerColor = if (product.isActive) ShakifyColors.Surface else ShakifyColors.Background
-        ),
-        border = BorderStroke(1.dp, ShakifyColors.Border),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (product.isActive) 1.dp else 0.dp)
+    ShakifyCard(
+        containerColor = if (product.isActive) SurfaceWhite else SurfaceVariant,
+        borderColor = BorderSubtle
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(ShakifySpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                .padding(ShakifyDimensions.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
             ) {
                 Box(
                     modifier = Modifier
                         .size(14.dp)
                         .clip(CircleShape)
                         .background(parseCatalogColor(product.colorHex))
-                        .border(1.dp, ShakifyColors.Border, CircleShape)
+                        .border(1.dp, BorderControl, CircleShape)
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = product.name,
-                        style = ShakifyTextStyles.cardTitle,
-                        color = if (product.isActive) ShakifyColors.TextPrimary else ShakifyColors.TextSecondary
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (product.isActive) TextCharcoal else TextSecondary
                     )
                     Text(
                         text = catalogCategoryLabel(product.category),
-                        style = ShakifyTextStyles.supporting,
-                        color = ShakifyColors.TextSecondary
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
                     )
                 }
-                Switch(
+                StaticAvailabilityToggle(
                     checked = product.isActive,
-                    onCheckedChange = onToggleActive,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = ShakifyColors.Surface,
-                        checkedTrackColor = ShakifyColors.Success,
-                        uncheckedThumbColor = ShakifyColors.TextMuted,
-                        uncheckedTrackColor = ShakifyColors.Surface,
-                        uncheckedBorderColor = ShakifyColors.Border
-                    ),
-                    modifier = Modifier.semantics {
-                        contentDescription = if (product.isActive) {
-                            "${product.name} aktif di kasir"
-                        } else {
-                            "${product.name} disembunyikan dari kasir"
-                        }
-                    }
+                    productName = product.name,
+                    onCheckedChange = onToggleActive
                 )
             }
 
@@ -368,23 +368,79 @@ private fun ProductCatalogCard(
             ) {
                 Column {
                     Text(
-                        text = if (product.isActive) "Tampil di Kasir" else "Disembunyikan",
-                        style = ShakifyTextStyles.supporting,
-                        color = if (product.isActive) ShakifyColors.Success else ShakifyColors.TextMuted
+                        text = if (product.isActive) "Aktif di Kasir" else "Nonaktif",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (product.isActive) PaidForeground else TextSecondary
                     )
                     RupiahText(
                         amount = product.defaultPrice,
-                        style = ShakifyTextStyles.nominal,
-                        color = ShakifyColors.TextPrimary
+                        style = MaterialTheme.typography.titleLarge,
+                        color = TextCharcoal
                     )
                 }
                 ShakifyButton(
                     text = "Ubah Harga",
                     onClick = onClickEditPrice,
-                    leadingIcon = Icons.Rounded.Edit,
+                    leadingIcon = Icons.Outlined.Edit,
                     variant = ShakifyButtonVariant.SECONDARY
                 )
             }
+        }
+    }
+}
+
+// Static switch adhering to Motion 0/10 (no animated sliding thumb) with Role.Switch semantics.
+@Composable
+private fun StaticAvailabilityToggle(
+    checked: Boolean,
+    productName: String,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val shape = RoundedCornerShape(ShakifyDimensions.radiusChip)
+    Surface(
+        shape = shape,
+        color = if (checked) PaidBackground else DisabledBackground,
+        border = BorderStroke(
+            ShakifyDimensions.borderWidth,
+            if (checked) PrimaryGreen else BorderControl
+        ),
+        modifier = Modifier
+            .heightIn(min = ShakifyDimensions.touchMin)
+            .clip(shape)
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange
+            )
+            .semantics {
+                contentDescription = if (checked) {
+                    "$productName aktif di kasir"
+                } else {
+                    "$productName nonaktif di kasir"
+                }
+            }
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                horizontal = ShakifyDimensions.spaceMd,
+                vertical = ShakifyDimensions.spaceSm
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
+        ) {
+            if (checked) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = PaidForeground,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            Text(
+                text = if (checked) "Aktif" else "Mati",
+                style = MaterialTheme.typography.labelMedium,
+                color = if (checked) PaidForeground else DisabledText
+            )
         }
     }
 }
@@ -399,54 +455,44 @@ private fun EditCatalogPriceDialog(
         mutableStateOf(if (product.defaultPrice > 0L) product.defaultPrice.toString() else "")
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = ShakifyColors.Surface,
-        title = {
-            Text(
-                text = "Ubah Harga Menu",
-                style = ShakifyTextStyles.sectionTitle,
-                color = ShakifyColors.TextPrimary
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)) {
-                Text(
-                    text = product.name,
-                    style = ShakifyTextStyles.body,
-                    color = ShakifyColors.TextSecondary
-                )
-                OutlinedTextField(
-                    value = priceText,
-                    onValueChange = { input -> priceText = input.filter { it.isDigit() } },
-                    label = { Text("Harga jual standar (Rp)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    shape = RoundedCornerShape(ShakifyRadius.small),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    text = "Perubahan harga tidak mengubah nominal kasbon lama.",
-                    style = ShakifyTextStyles.supporting,
-                    color = ShakifyColors.TextMuted
-                )
-            }
-        },
-        confirmButton = {
-            ShakifyButton(
-                text = "Simpan Harga",
-                onClick = { onConfirm(priceText.toLongOrNull() ?: 0L) },
-                variant = ShakifyButtonVariant.PRIMARY
-            )
-        },
-        dismissButton = {
+    ShakifyDialog(
+        title = "Ubah Harga Menu",
+        onDismiss = onDismiss,
+        modifier = Modifier.imePadding(),
+        actions = {
             ShakifyButton(
                 text = "Batal",
                 onClick = onDismiss,
-                variant = ShakifyButtonVariant.SECONDARY
+                variant = ShakifyButtonVariant.SECONDARY,
+                modifier = Modifier.weight(1f)
+            )
+            ShakifyButton(
+                text = "Simpan Harga",
+                onClick = { onConfirm(priceText.toLongOrNull() ?: 0L) },
+                variant = ShakifyButtonVariant.PRIMARY,
+                modifier = Modifier.weight(1f)
             )
         }
-    )
+    ) {
+        Text(
+            text = product.name,
+            style = MaterialTheme.typography.bodyLarge,
+            color = TextSecondary
+        )
+        ShakifyTextField(
+            value = priceText,
+            onValueChange = { input -> priceText = input.filter { it.isDigit() } },
+            label = "Harga jual standar (Rp)",
+            placeholder = "25000",
+            isNumeric = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+        )
+        Text(
+            text = "Perubahan harga tidak mengubah nominal kasbon lama.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary
+        )
+    }
 }
 
 private fun catalogCategoryLabel(category: ProductCategory): String = when (category) {
@@ -455,7 +501,7 @@ private fun catalogCategoryLabel(category: ProductCategory): String = when (cate
     ProductCategory.RETAIL_UNIT -> "Produk Kaleng Utuh"
 }
 
-@Preview(showBackground = true, widthDp = 360, fontScale = 1.3f)
+@Preview(showBackground = true, widthDp = 320, fontScale = 1.3f)
 @Composable
 private fun ProductCatalogScreenPreview() {
     ShakifyTheme {

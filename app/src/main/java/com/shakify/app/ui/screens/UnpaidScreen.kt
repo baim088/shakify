@@ -10,38 +10,33 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -70,22 +65,33 @@ import com.shakify.app.ui.components.LoadingStateView
 import com.shakify.app.ui.components.RupiahText
 import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
+import com.shakify.app.ui.components.ShakifyCard
+import com.shakify.app.ui.components.ShakifyDialog
+import com.shakify.app.ui.components.ShakifyTextField
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
+import com.shakify.app.ui.components.formatDateIndo
 import com.shakify.app.ui.components.formatRupiah
-import com.shakify.app.ui.theme.ShakifyColors
-import com.shakify.app.ui.theme.ShakifyRadius
-import com.shakify.app.ui.theme.ShakifySpacing
-import com.shakify.app.ui.theme.ShakifyTextStyles
+import com.shakify.app.ui.theme.AppBackground
+import com.shakify.app.ui.theme.BorderControl
+import com.shakify.app.ui.theme.BorderSubtle
+import com.shakify.app.ui.theme.DebtBackground
+import com.shakify.app.ui.theme.DebtForeground
+import com.shakify.app.ui.theme.ErrorBackground
+import com.shakify.app.ui.theme.ErrorForeground
+import com.shakify.app.ui.theme.OnPrimaryContainer
+import com.shakify.app.ui.theme.PaidForeground
+import com.shakify.app.ui.theme.PrimaryContainer
+import com.shakify.app.ui.theme.PrimaryGreen
+import com.shakify.app.ui.theme.ShakifyDimensions
 import com.shakify.app.ui.theme.ShakifyTheme
+import com.shakify.app.ui.theme.SurfaceVariant
+import com.shakify.app.ui.theme.SurfaceWhite
+import com.shakify.app.ui.theme.TextCharcoal
+import com.shakify.app.ui.theme.TextSecondary
+import com.shakify.app.ui.theme.tabularNumbers
 import com.shakify.app.util.WhatsAppIntent
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
-private val unpaidDateFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale("in", "ID"))
 
 @Composable
 fun UnpaidScreen(
@@ -107,7 +113,8 @@ fun UnpaidScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = ShakifyColors.Background,
+        containerColor = AppBackground,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
         when (state) {
@@ -116,10 +123,11 @@ fun UnpaidScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(horizontal = ShakifySpacing.space5, vertical = ShakifySpacing.space4)
+                        .statusBarsPadding()
+                        .padding(ShakifyDimensions.screenPadding)
                 ) {
                     UnpaidHeader()
-                    Spacer(modifier = Modifier.height(ShakifySpacing.space4))
+                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     LoadingStateView(message = "Memuat daftar belum bayar...")
                 }
             }
@@ -129,10 +137,11 @@ fun UnpaidScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(horizontal = ShakifySpacing.space5, vertical = ShakifySpacing.space4)
+                        .statusBarsPadding()
+                        .padding(ShakifyDimensions.screenPadding)
                 ) {
                     UnpaidHeader()
-                    Spacer(modifier = Modifier.height(ShakifySpacing.space4))
+                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     ErrorStateView(message = state.message, onRetry = onRetry)
                 }
             }
@@ -142,12 +151,10 @@ fun UnpaidScreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding),
-                    contentPadding = PaddingValues(
-                        horizontal = ShakifySpacing.space5,
-                        vertical = ShakifySpacing.space4
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                        .padding(innerPadding)
+                        .statusBarsPadding(),
+                    contentPadding = PaddingValues(ShakifyDimensions.screenPadding),
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
                 ) {
                     item(key = "header") {
                         UnpaidHeader()
@@ -156,11 +163,9 @@ fun UnpaidScreen(
                     if (content.debtGroups.isEmpty()) {
                         item(key = "empty") {
                             EmptyStateView(
-                                icon = Icons.Rounded.AccountBalanceWallet,
-                                title = "Tidak ada tagihan kasbon",
-                                description = "Semua transaksi sudah lunas. Pelanggan yang memiliki kasbon atau cicilan akan dikelompokkan per nama di sini.",
-                                accentBackground = ShakifyColors.SuccessSoft,
-                                accentTint = ShakifyColors.Success
+                                icon = Icons.Outlined.AccountBalanceWallet,
+                                title = "Tidak ada kasbon yang belum lunas",
+                                description = "Semua transaksi sudah lunas. Pelanggan yang memiliki kasbon atau cicilan akan dikelompokkan per nama di sini."
                             )
                         }
                     } else {
@@ -206,7 +211,7 @@ fun UnpaidScreen(
     }
 
     paymentTarget?.let { target ->
-        RecordDebtPaymentSheet(
+        RecordDebtPaymentDialog(
             group = target,
             onDismiss = { paymentTarget = null },
             onSubmit = { amount, method, onDone, onErr ->
@@ -235,14 +240,14 @@ private fun UnpaidHeader() {
     Column {
         Text(
             text = "Belum Bayar",
-            style = ShakifyTextStyles.pageTitle,
-            color = ShakifyColors.TextPrimary
+            style = MaterialTheme.typography.headlineMedium,
+            color = TextCharcoal
         )
-        Spacer(modifier = Modifier.height(ShakifySpacing.space1))
+        Spacer(modifier = Modifier.height(ShakifyDimensions.spaceXs))
         Text(
             text = "Daftar kasbon dan cicilan dikelompokkan per pelanggan",
-            style = ShakifyTextStyles.supporting,
-            color = ShakifyColors.TextSecondary
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary
         )
     }
 }
@@ -255,20 +260,20 @@ private fun UnpaidSummaryCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(ShakifyRadius.card))
-            .background(ShakifyColors.ErrorSoft)
-            .padding(ShakifySpacing.space4),
-        verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space1)
+            .clip(RoundedCornerShape(ShakifyDimensions.radiusCard))
+            .background(DebtBackground)
+            .padding(ShakifyDimensions.cardPadding),
+        verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
     ) {
         Text(
             text = "Total Belum Lunas ($totalCustomers pelanggan)",
-            style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-            color = ShakifyColors.Error
+            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+            color = DebtForeground
         )
         RupiahText(
             amount = totalDebt,
-            style = ShakifyTextStyles.nominal,
-            color = ShakifyColors.Error
+            style = MaterialTheme.typography.headlineLarge,
+            color = DebtForeground
         )
     }
 }
@@ -280,18 +285,12 @@ private fun CustomerDebtCard(
     onClickRecordPayment: () -> Unit,
     onClickRemindWa: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(ShakifyRadius.card),
-        colors = CardDefaults.cardColors(containerColor = ShakifyColors.Surface),
-        border = BorderStroke(1.dp, ShakifyColors.Border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
+    ShakifyCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(ShakifySpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                .padding(ShakifyDimensions.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -301,8 +300,8 @@ private fun CustomerDebtCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = group.customer.name,
-                        style = ShakifyTextStyles.sectionTitle,
-                        color = ShakifyColors.TextPrimary
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextCharcoal
                     )
                     Text(
                         text = if (group.customer.phone.isNotBlank()) {
@@ -310,8 +309,8 @@ private fun CustomerDebtCard(
                         } else {
                             "Nomor WA belum diisi (${group.transactions.size} kunjungan)"
                         },
-                        style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-                        color = ShakifyColors.TextSecondary
+                        style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                        color = TextSecondary
                     )
                 }
                 StatusChip(
@@ -322,16 +321,14 @@ private fun CustomerDebtCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(ShakifyRadius.small))
-                    .background(ShakifyColors.Background)
-                    .padding(ShakifySpacing.space3),
-                verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
+                    .clip(RoundedCornerShape(ShakifyDimensions.radiusChip))
+                    .background(SurfaceVariant)
+                    .padding(ShakifyDimensions.spaceMd),
+                verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
             ) {
                 group.transactions.forEachIndexed { index, details ->
                     val tx = details.transaction
-                    val dateLabel = remember(tx.date) {
-                        Instant.ofEpochMilli(tx.date).atZone(ZoneId.systemDefault()).format(unpaidDateFormatter)
-                    }
+                    val dateLabel = remember(tx.date) { formatDateIndo(tx.date) }
                     val remaining = (tx.totalAmount - tx.paidAmount).coerceAtLeast(0L)
                     val summaryItems = details.items.joinToString(", ") {
                         "${it.qty}x ${it.productNameSnapshot}"
@@ -344,37 +341,34 @@ private fun CustomerDebtCard(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(end = ShakifySpacing.space2)
+                                .padding(end = ShakifyDimensions.spaceSm)
                         ) {
                             Text(
                                 text = dateLabel,
-                                style = ShakifyTextStyles.supporting.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = ShakifyColors.TextPrimary
+                                style = MaterialTheme.typography.titleSmall.tabularNumbers(),
+                                color = TextCharcoal
                             )
                             Text(
                                 text = summaryItems,
-                                style = ShakifyTextStyles.supporting,
-                                color = ShakifyColors.TextSecondary
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary
                             )
                             if (tx.paidAmount > 0L) {
                                 Text(
                                     text = "Sudah dicicil ${formatRupiah(tx.paidAmount)} dari ${formatRupiah(tx.totalAmount)}",
-                                    style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-                                    color = ShakifyColors.Success
+                                    style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                                    color = PaidForeground
                                 )
                             }
                         }
                         RupiahText(
                             amount = remaining,
-                            style = ShakifyTextStyles.cardTitle,
-                            color = ShakifyColors.Error
+                            style = MaterialTheme.typography.titleSmall,
+                            color = DebtForeground
                         )
                     }
                     if (index < group.transactions.lastIndex) {
-                        HorizontalDivider(color = ShakifyColors.Border)
+                        HorizontalDivider(thickness = ShakifyDimensions.borderWidth, color = BorderSubtle)
                     }
                 }
             }
@@ -386,33 +380,34 @@ private fun CustomerDebtCard(
             ) {
                 Text(
                     text = "Total Sisa Tagihan",
-                    style = ShakifyTextStyles.body,
-                    color = ShakifyColors.TextSecondary
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = TextSecondary
                 )
                 RupiahText(
                     amount = group.totalRemaining,
-                    style = ShakifyTextStyles.nominal,
-                    color = ShakifyColors.Error
+                    style = MaterialTheme.typography.titleLarge,
+                    color = DebtForeground
                 )
             }
 
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2),
-                verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
+                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm),
+                verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
             ) {
                 ShakifyButton(
-                    text = "Catat Bayar",
+                    text = "Bayar / Cicil",
                     onClick = onClickRecordPayment,
-                    leadingIcon = Icons.Rounded.Payments,
+                    leadingIcon = Icons.Outlined.Payments,
                     variant = ShakifyButtonVariant.PRIMARY,
                     modifier = Modifier.weight(1f)
                 )
                 ShakifyButton(
                     text = "Tagih WA",
                     onClick = onClickRemindWa,
-                    leadingIcon = Icons.AutoMirrored.Rounded.Send,
-                    variant = ShakifyButtonVariant.WHATSAPP,
+                    leadingIcon = Icons.AutoMirrored.Outlined.Send,
+                    variant = ShakifyButtonVariant.SECONDARY,
+                    isCta = true,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -425,9 +420,8 @@ private enum class DebtPaymentMode {
     PARTIAL
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RecordDebtPaymentSheet(
+private fun RecordDebtPaymentDialog(
     group: CustomerDebtGroup,
     onDismiss: () -> Unit,
     onSubmit: (
@@ -437,7 +431,6 @@ private fun RecordDebtPaymentSheet(
         onError: (String) -> Unit
     ) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var mode by remember { mutableStateOf(DebtPaymentMode.FULL) }
     var partialAmountText by remember { mutableStateOf("") }
     var method by remember { mutableStateOf(PaymentMethod.CASH) }
@@ -450,158 +443,23 @@ private fun RecordDebtPaymentSheet(
         partialAmountText.toLongOrNull() ?: 0L
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = ShakifyColors.Surface,
-        shape = RoundedCornerShape(topStart = ShakifyRadius.modal, topEnd = ShakifyRadius.modal)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = ShakifySpacing.space5)
-                .padding(bottom = ShakifySpacing.space5),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space4)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Catat Pembayaran",
-                        style = ShakifyTextStyles.sectionTitle,
-                        color = ShakifyColors.TextPrimary
-                    )
-                    Text(
-                        text = group.customer.name,
-                        style = ShakifyTextStyles.supporting,
-                        color = ShakifyColors.TextSecondary
-                    )
-                }
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Tutup pembayaran",
-                        tint = ShakifyColors.TextSecondary
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(ShakifyRadius.small))
-                    .background(ShakifyColors.ErrorSoft)
-                    .padding(ShakifySpacing.space3),
-                verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space1)
-            ) {
-                Text(
-                    text = "Sisa Tagihan Saat Ini",
-                    style = ShakifyTextStyles.supporting,
-                    color = ShakifyColors.Error
-                )
-                RupiahText(
-                    amount = group.totalRemaining,
-                    style = ShakifyTextStyles.nominal,
-                    color = ShakifyColors.Error
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
-            ) {
-                PaymentChoicePill(
-                    label = "Bayar Lunas",
-                    selected = mode == DebtPaymentMode.FULL,
-                    onClick = {
-                        mode = DebtPaymentMode.FULL
-                        errorMsg = null
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-                PaymentChoicePill(
-                    label = "Cicil Sebagian",
-                    selected = mode == DebtPaymentMode.PARTIAL,
-                    onClick = {
-                        mode = DebtPaymentMode.PARTIAL
-                        errorMsg = null
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            if (mode == DebtPaymentMode.PARTIAL) {
-                OutlinedTextField(
-                    value = partialAmountText,
-                    onValueChange = { input ->
-                        partialAmountText = input.filter { it.isDigit() }
-                        errorMsg = null
-                    },
-                    label = { Text("Nominal cicilan (Rp)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    shape = RoundedCornerShape(ShakifyRadius.small),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    text = "Pembayaran cicilan otomatis dialokasikan ke kunjungan terlama terlebih dahulu.",
-                    style = ShakifyTextStyles.supporting,
-                    color = ShakifyColors.TextSecondary
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)) {
-                Text(
-                    text = "Metode Pembayaran",
-                    style = ShakifyTextStyles.cardTitle,
-                    color = ShakifyColors.TextPrimary
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
-                ) {
-                    PaymentChoicePill(
-                        label = "Tunai",
-                        selected = method == PaymentMethod.CASH,
-                        onClick = { method = PaymentMethod.CASH },
-                        modifier = Modifier.weight(1f)
-                    )
-                    PaymentChoicePill(
-                        label = "Transfer",
-                        selected = method == PaymentMethod.TRANSFER,
-                        onClick = { method = PaymentMethod.TRANSFER },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            errorMsg?.let { msg ->
-                Text(
-                    text = msg,
-                    style = ShakifyTextStyles.supporting,
-                    color = ShakifyColors.Error,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(ShakifyRadius.small))
-                        .background(ShakifyColors.ErrorSoft)
-                        .padding(ShakifySpacing.space3)
-                )
-            }
-
+    ShakifyDialog(
+        title = "Bayar / Cicil (${group.customer.name})",
+        onDismiss = onDismiss,
+        modifier = Modifier.imePadding(),
+        actions = {
             ShakifyButton(
-                text = if (isSaving) "Menyimpan..." else "Simpan ${formatRupiah(resolvedAmount)}",
+                text = "Batal",
+                onClick = onDismiss,
+                variant = ShakifyButtonVariant.SECONDARY,
+                modifier = Modifier.weight(1f)
+            )
+            ShakifyButton(
+                text = if (isSaving) "Menyimpan..." else "Simpan",
                 onClick = {
                     when {
                         resolvedAmount <= 0L -> {
-                            errorMsg = "Masukkan nominal pembayaran lebih dari Rp 0."
+                            errorMsg = "Masukkan nominal pembayaran lebih dari Rp0."
                         }
                         resolvedAmount > group.totalRemaining -> {
                             errorMsg = "Nominal melebihi sisa tagihan (${formatRupiah(group.totalRemaining)})."
@@ -624,8 +482,115 @@ private fun RecordDebtPaymentSheet(
                 enabled = !isSaving,
                 leadingIcon = Icons.Rounded.Check,
                 variant = ShakifyButtonVariant.PRIMARY,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.weight(1f)
             )
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(ShakifyDimensions.radiusChip))
+                    .background(DebtBackground)
+                    .padding(ShakifyDimensions.spaceMd),
+                verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
+            ) {
+                Text(
+                    text = "Sisa Tagihan Saat Ini",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = DebtForeground
+                )
+                RupiahText(
+                    amount = group.totalRemaining,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = DebtForeground
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
+            ) {
+                PaymentChoicePill(
+                    label = "Bayar Lunas",
+                    selected = mode == DebtPaymentMode.FULL,
+                    onClick = {
+                        mode = DebtPaymentMode.FULL
+                        errorMsg = null
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                PaymentChoicePill(
+                    label = "Cicil Sebagian",
+                    selected = mode == DebtPaymentMode.PARTIAL,
+                    onClick = {
+                        mode = DebtPaymentMode.PARTIAL
+                        errorMsg = null
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            if (mode == DebtPaymentMode.PARTIAL) {
+                ShakifyTextField(
+                    value = partialAmountText,
+                    onValueChange = { input ->
+                        partialAmountText = input.filter { it.isDigit() }
+                        errorMsg = null
+                    },
+                    label = "Nominal cicilan (Rp)",
+                    placeholder = "20000",
+                    isNumeric = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    errorText = errorMsg
+                )
+                Text(
+                    text = "Pembayaran cicilan otomatis dialokasikan ke kunjungan terlama terlebih dahulu.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
+            }
+
+            Text(
+                text = "Metode Pembayaran",
+                style = MaterialTheme.typography.titleSmall,
+                color = TextCharcoal
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
+            ) {
+                PaymentChoicePill(
+                    label = "Uang Tunai",
+                    selected = method == PaymentMethod.CASH,
+                    onClick = { method = PaymentMethod.CASH },
+                    modifier = Modifier.weight(1f)
+                )
+                PaymentChoicePill(
+                    label = "Transfer",
+                    selected = method == PaymentMethod.TRANSFER,
+                    onClick = { method = PaymentMethod.TRANSFER },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            if (mode == DebtPaymentMode.FULL && errorMsg != null) {
+                Text(
+                    text = errorMsg.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ErrorForeground,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(ShakifyDimensions.radiusChip))
+                        .background(ErrorBackground)
+                        .padding(ShakifyDimensions.spaceMd)
+                )
+            }
         }
     }
 }
@@ -637,30 +602,40 @@ private fun PaymentChoicePill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val shape = RoundedCornerShape(ShakifyDimensions.radiusControl)
     Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(ShakifyRadius.pill),
-        color = if (selected) ShakifyColors.PrimarySoft else ShakifyColors.Surface,
+        shape = shape,
+        color = if (selected) PrimaryContainer else SurfaceWhite,
         border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) ShakifyColors.Primary else ShakifyColors.Border
+            width = if (selected) ShakifyDimensions.focusBorderWidth else ShakifyDimensions.borderWidth,
+            color = if (selected) PrimaryGreen else BorderControl
         ),
-        modifier = modifier.heightIn(min = 48.dp)
+        modifier = modifier
+            .heightIn(min = ShakifyDimensions.touchMin)
+            .clip(shape)
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = ShakifySpacing.space3, vertical = ShakifySpacing.space2)
+            modifier = Modifier.padding(
+                horizontal = ShakifyDimensions.spaceMd,
+                vertical = ShakifyDimensions.spaceSm
+            )
         ) {
             Text(
                 text = label,
-                style = ShakifyTextStyles.button,
-                color = if (selected) ShakifyColors.PrimaryStrong else ShakifyColors.TextPrimary
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) OnPrimaryContainer else TextCharcoal
             )
         }
     }
 }
 
-@Preview(showBackground = true, widthDp = 360, fontScale = 1.3f)
+@Preview(showBackground = true, widthDp = 320, fontScale = 1.3f)
 @Composable
 private fun UnpaidScreenPreview() {
     val customer = CustomerEntity(id = 1L, name = "Ibu Rina", phone = "081234567890")

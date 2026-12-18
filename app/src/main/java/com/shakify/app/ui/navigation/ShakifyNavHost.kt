@@ -1,9 +1,10 @@
 package com.shakify.app.ui.navigation
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -37,6 +38,7 @@ import com.shakify.app.ui.screens.CustomerListScreen
 import com.shakify.app.ui.screens.CustomerViewModel
 import com.shakify.app.ui.screens.InventoryScreen
 import com.shakify.app.ui.screens.InventoryViewModel
+import com.shakify.app.ui.screens.NewOrderScreen
 import com.shakify.app.ui.screens.ProductCatalogScreen
 import com.shakify.app.ui.screens.ProductCatalogViewModel
 import com.shakify.app.ui.screens.RecapScreen
@@ -46,9 +48,10 @@ import com.shakify.app.ui.screens.TodayScreen
 import com.shakify.app.ui.screens.TodayViewModel
 import com.shakify.app.ui.screens.UnpaidScreen
 import com.shakify.app.ui.screens.UnpaidViewModel
-import com.shakify.app.ui.theme.ShakifyColors
+import com.shakify.app.ui.theme.AppBackground
 import kotlinx.coroutines.delay
 
+private const val NEW_ORDER_ROUTE = "hari_ini/order_baru"
 private const val CUSTOMER_DETAIL_ROUTE = "pelanggan/{customerId}"
 private const val REKAP_INVENTORY_ROUTE = "rekap/stok"
 private const val REKAP_CATALOG_ROUTE = "rekap/katalog"
@@ -111,147 +114,161 @@ fun ShakifyRoot(
     Box(modifier = modifier.fillMaxSize()) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            containerColor = ShakifyColors.Background,
-        bottomBar = {
-            ShakifyBottomBar(
-                currentRoute = currentRoute,
-                unpaidCustomerCount = unpaidCount,
-                onSelectTab = { tab ->
-                    if (currentRoute?.startsWith("${tab.route}/") == true) {
-                        navController.popBackStack(tab.route, inclusive = false)
-                    } else {
-                        navController.navigate(tab.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
+            containerColor = AppBackground,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = {
+                if (currentRoute != NEW_ORDER_ROUTE) {
+                    ShakifyBottomBar(
+                        currentRoute = currentRoute,
+                        unpaidCustomerCount = unpaidCount,
+                        onSelectTab = { tab ->
+                            if (currentRoute?.startsWith("${tab.route}/") == true) {
+                                navController.popBackStack(tab.route, inclusive = false)
+                            } else {
+                                navController.navigate(tab.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
                             }
-                            launchSingleTop = true
-                            restoreState = true
                         }
-                    }
+                    )
                 }
-            )
-        }
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = ShakifyTab.HARI_INI.route,
-            modifier = Modifier.padding(innerPadding)
-        ) {
-            composable(ShakifyTab.HARI_INI.route) {
-                TodayScreen(
-                    state = todayState,
-                    onRetry = todayViewModel::retry,
-                    onToggleStage = todayViewModel::toggleServingStage,
-                    onMarkTakeAwayDone = todayViewModel::markTakeAwayDone,
-                    onSettleTransaction = todayViewModel::settleTransactionToday,
-                    onCreateQuickCustomer = todayViewModel::createQuickCustomer,
-                    onUpdateProductDefaultPrice = todayViewModel::updateProductDefaultPrice,
-                    onSubmitOrder = todayViewModel::submitNewOrder
-                )
             }
-            composable(ShakifyTab.BELUM_BAYAR.route) {
-                UnpaidScreen(
-                    state = unpaidState,
-                    onRetry = unpaidViewModel::retry,
-                    onRecordPayment = unpaidViewModel::recordPayment
-                )
-            }
-            composable(ShakifyTab.PELANGGAN.route) {
-                CustomerListScreen(
-                    state = customerListState,
-                    searchQuery = customerSearchQuery,
-                    onSearchQueryChange = customerViewModel::updateSearchQuery,
-                    onRetry = customerViewModel::retry,
-                    onSelectCustomer = { customerId ->
-                        navController.navigate("pelanggan/$customerId")
-                    },
-                    onSaveCustomer = customerViewModel::saveCustomer
-                )
-            }
-            composable(
-                route = CUSTOMER_DETAIL_ROUTE,
-                arguments = listOf(navArgument("customerId") { type = NavType.LongType })
-            ) { entry ->
-                val customerId = entry.arguments?.getLong("customerId") ?: 0L
-                val detailFlow = remember(customerId) {
-                    customerViewModel.observeCustomerDetail(customerId)
+        ) { innerPadding ->
+            NavHost(
+                navController = navController,
+                startDestination = ShakifyTab.HARI_INI.route,
+                enterTransition = { EnterTransition.None },
+                exitTransition = { ExitTransition.None },
+                popEnterTransition = { EnterTransition.None },
+                popExitTransition = { ExitTransition.None },
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
+            ) {
+                composable(ShakifyTab.HARI_INI.route) {
+                    TodayScreen(
+                        state = todayState,
+                        onRetry = todayViewModel::retry,
+                        onOpenNewOrder = { navController.navigate(NEW_ORDER_ROUTE) },
+                        onToggleStage = todayViewModel::toggleServingStage,
+                        onMarkTakeAwayDone = todayViewModel::markTakeAwayDone,
+                        onSettleTransaction = todayViewModel::settleTransactionToday
+                    )
                 }
-                val detailState by detailFlow.collectAsStateWithLifecycle(initialValue = UiState.Loading)
-
-                CustomerDetailScreen(
-                    state = detailState,
-                    onBack = { navController.popBackStack() },
-                    onRetry = customerViewModel::retry,
-                    onUpdateCustomer = { id, name, phone, fav, heightCm, targetKg, onSuccess, onError ->
-                        customerViewModel.saveCustomer(
-                            id = id,
-                            name = name,
-                            phone = phone,
-                            favoriteNote = fav,
-                            heightCm = heightCm,
-                            targetWeightKg = targetKg,
-                            onSuccess = onSuccess,
-                            onError = onError
-                        )
-                    },
-                    onAddMeasurement = customerViewModel::addMeasurement,
-                    onDeleteMeasurement = customerViewModel::deleteMeasurement
-                )
-            }
-            composable(ShakifyTab.REKAP.route) {
-                RecapScreen(
-                    state = recapState,
-                    selectedPeriod = recapPeriod,
-                    onSelectPeriod = recapViewModel::selectPeriod,
-                    onRetry = recapViewModel::retry,
-                    onOpenInventory = { navController.navigate(REKAP_INVENTORY_ROUTE) },
-                    onOpenCatalog = { navController.navigate(REKAP_CATALOG_ROUTE) },
-                    onOpenBackup = {
-                        backupViewModel.clearMessage()
-                        navController.navigate(REKAP_BACKUP_ROUTE)
+                composable(NEW_ORDER_ROUTE) {
+                    NewOrderScreen(
+                        state = todayState,
+                        onBack = { navController.popBackStack() },
+                        onRetry = todayViewModel::retry,
+                        onCreateQuickCustomer = todayViewModel::createQuickCustomer,
+                        onUpdateProductDefaultPrice = todayViewModel::updateProductDefaultPrice,
+                        onSubmitOrder = todayViewModel::submitNewOrder
+                    )
+                }
+                composable(ShakifyTab.BELUM_BAYAR.route) {
+                    UnpaidScreen(
+                        state = unpaidState,
+                        onRetry = unpaidViewModel::retry,
+                        onRecordPayment = unpaidViewModel::recordPayment
+                    )
+                }
+                composable(ShakifyTab.PELANGGAN.route) {
+                    CustomerListScreen(
+                        state = customerListState,
+                        searchQuery = customerSearchQuery,
+                        onSearchQueryChange = customerViewModel::updateSearchQuery,
+                        onRetry = customerViewModel::retry,
+                        onSelectCustomer = { customerId ->
+                            navController.navigate("pelanggan/$customerId")
+                        },
+                        onSaveCustomer = customerViewModel::saveCustomer
+                    )
+                }
+                composable(
+                    route = CUSTOMER_DETAIL_ROUTE,
+                    arguments = listOf(navArgument("customerId") { type = NavType.LongType })
+                ) { entry ->
+                    val customerId = entry.arguments?.getLong("customerId") ?: 0L
+                    val detailFlow = remember(customerId) {
+                        customerViewModel.observeCustomerDetail(customerId)
                     }
-                )
-            }
-            composable(REKAP_INVENTORY_ROUTE) {
-                InventoryScreen(
-                    state = inventoryState,
-                    searchQuery = inventorySearchQuery,
-                    onSearchQueryChange = inventoryViewModel::updateSearchQuery,
-                    onBack = { navController.popBackStack() },
-                    onRetry = inventoryViewModel::retry,
-                    onOpenCan = inventoryViewModel::openCanForServing,
-                    onAddStock = inventoryViewModel::addStock,
-                    onReduceStock = inventoryViewModel::reduceStockManual
-                )
-            }
-            composable(REKAP_CATALOG_ROUTE) {
-                ProductCatalogScreen(
-                    state = catalogState,
-                    searchQuery = catalogSearchQuery,
-                    selectedFilter = catalogFilter,
-                    onSearchQueryChange = catalogViewModel::updateSearchQuery,
-                    onSelectFilter = catalogViewModel::selectFilter,
-                    onBack = { navController.popBackStack() },
-                    onRetry = catalogViewModel::retry,
-                    onUpdatePrice = catalogViewModel::updatePrice,
-                    onToggleActive = catalogViewModel::toggleActive
-                )
-            }
-            composable(REKAP_BACKUP_ROUTE) {
-                BackupScreen(
-                    operationState = backupState,
-                    onExportBackup = backupViewModel::exportBackup,
-                    onRestoreBackup = backupViewModel::restoreBackup,
-                    onBack = { navController.popBackStack() }
-                )
+                    val detailState by detailFlow.collectAsStateWithLifecycle(initialValue = UiState.Loading)
+
+                    CustomerDetailScreen(
+                        state = detailState,
+                        onBack = { navController.popBackStack() },
+                        onRetry = customerViewModel::retry,
+                        onUpdateCustomer = { id, name, phone, fav, heightCm, targetKg, onSuccess, onError ->
+                            customerViewModel.saveCustomer(
+                                id = id,
+                                name = name,
+                                phone = phone,
+                                favoriteNote = fav,
+                                heightCm = heightCm,
+                                targetWeightKg = targetKg,
+                                onSuccess = onSuccess,
+                                onError = onError
+                            )
+                        },
+                        onAddMeasurement = customerViewModel::addMeasurement,
+                        onDeleteMeasurement = customerViewModel::deleteMeasurement
+                    )
+                }
+                composable(ShakifyTab.REKAP.route) {
+                    RecapScreen(
+                        state = recapState,
+                        selectedPeriod = recapPeriod,
+                        onSelectPeriod = recapViewModel::selectPeriod,
+                        onRetry = recapViewModel::retry,
+                        onOpenInventory = { navController.navigate(REKAP_INVENTORY_ROUTE) },
+                        onOpenCatalog = { navController.navigate(REKAP_CATALOG_ROUTE) },
+                        onOpenBackup = {
+                            backupViewModel.clearMessage()
+                            navController.navigate(REKAP_BACKUP_ROUTE)
+                        }
+                    )
+                }
+                composable(REKAP_INVENTORY_ROUTE) {
+                    InventoryScreen(
+                        state = inventoryState,
+                        searchQuery = inventorySearchQuery,
+                        onSearchQueryChange = inventoryViewModel::updateSearchQuery,
+                        onBack = { navController.popBackStack() },
+                        onRetry = inventoryViewModel::retry,
+                        onOpenCan = inventoryViewModel::openCanForServing,
+                        onAddStock = inventoryViewModel::addStock,
+                        onReduceStock = inventoryViewModel::reduceStockManual
+                    )
+                }
+                composable(REKAP_CATALOG_ROUTE) {
+                    ProductCatalogScreen(
+                        state = catalogState,
+                        searchQuery = catalogSearchQuery,
+                        selectedFilter = catalogFilter,
+                        onSearchQueryChange = catalogViewModel::updateSearchQuery,
+                        onSelectFilter = catalogViewModel::selectFilter,
+                        onBack = { navController.popBackStack() },
+                        onRetry = catalogViewModel::retry,
+                        onUpdatePrice = catalogViewModel::updatePrice,
+                        onToggleActive = catalogViewModel::toggleActive
+                    )
+                }
+                composable(REKAP_BACKUP_ROUTE) {
+                    BackupScreen(
+                        operationState = backupState,
+                        onExportBackup = backupViewModel::exportBackup,
+                        onRestoreBackup = backupViewModel::restoreBackup,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
             }
         }
-    }
 
-        AnimatedVisibility(
-            visible = showSplash,
-            exit = fadeOut(animationSpec = tween(durationMillis = 220))
-        ) {
+        if (showSplash) {
             SplashScreen()
         }
     }

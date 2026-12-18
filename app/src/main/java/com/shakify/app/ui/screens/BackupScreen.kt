@@ -5,32 +5,30 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Backup
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,15 +41,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.shakify.app.ShakifyApp
 import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
-import com.shakify.app.ui.theme.ShakifyColors
-import com.shakify.app.ui.theme.ShakifyRadius
-import com.shakify.app.ui.theme.ShakifySpacing
-import com.shakify.app.ui.theme.ShakifyTextStyles
+import com.shakify.app.ui.components.ShakifyCard
+import com.shakify.app.ui.components.ShakifyDialog
+import com.shakify.app.ui.theme.AppBackground
+import com.shakify.app.ui.theme.DebtForeground
+import com.shakify.app.ui.theme.ErrorBackground
+import com.shakify.app.ui.theme.ErrorForeground
+import com.shakify.app.ui.theme.OnPrimaryContainer
+import com.shakify.app.ui.theme.PaidBackground
+import com.shakify.app.ui.theme.PaidForeground
+import com.shakify.app.ui.theme.PrimaryContainer
+import com.shakify.app.ui.theme.ShakifyDimensions
 import com.shakify.app.ui.theme.ShakifyTheme
+import com.shakify.app.ui.theme.TextCharcoal
+import com.shakify.app.ui.theme.TextSecondary
+import com.shakify.app.ui.theme.tabularNumbers
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -86,88 +93,80 @@ fun BackupScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = ShakifyColors.Background
+        containerColor = AppBackground,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = ShakifySpacing.space5, vertical = ShakifySpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space4)
+                .padding(ShakifyDimensions.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceLg)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
+                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
             ) {
                 IconButton(
                     onClick = onBack,
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(ShakifyDimensions.touchMin)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Kembali ke Rekap",
-                        tint = ShakifyColors.TextPrimary
+                        tint = TextCharcoal
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Backup & Restore Data",
-                        style = ShakifyTextStyles.pageTitle,
-                        color = ShakifyColors.TextPrimary
+                        text = "Backup & Restore",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = TextCharcoal
                     )
                     Text(
-                        text = "Simpan dan pulihkan file database SQLite lokal",
-                        style = ShakifyTextStyles.supporting,
-                        color = ShakifyColors.TextSecondary
+                        text = "Simpan dan pulihkan database lokal (.db)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
                     )
                 }
             }
 
             when (operationState) {
                 is BackupOperationState.Processing -> {
-                    Row(
+                    Text(
+                        text = "Memproses file database...",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = OnPrimaryContainer,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(ShakifyRadius.card))
-                            .background(ShakifyColors.PrimarySoft)
-                            .padding(ShakifySpacing.space4),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
-                    ) {
-                        CircularProgressIndicator(
-                            color = ShakifyColors.PrimaryStrong,
-                            modifier = Modifier.size(24.dp),
-                            strokeWidth = 2.5.dp
-                        )
-                        Text(
-                            text = "Memproses file database...",
-                            style = ShakifyTextStyles.body,
-                            color = ShakifyColors.PrimaryStrong
-                        )
-                    }
+                            .clip(RoundedCornerShape(ShakifyDimensions.radiusCard))
+                            .background(PrimaryContainer)
+                            .padding(ShakifyDimensions.cardPadding)
+                    )
                 }
 
                 is BackupOperationState.Success -> {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(ShakifyRadius.card))
-                            .background(ShakifyColors.SuccessSoft)
-                            .padding(ShakifySpacing.space4),
+                            .clip(RoundedCornerShape(ShakifyDimensions.radiusCard))
+                            .background(PaidBackground)
+                            .padding(ShakifyDimensions.cardPadding),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                        horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.CheckCircle,
+                            imageVector = Icons.Outlined.CheckCircle,
                             contentDescription = null,
-                            tint = ShakifyColors.Success
+                            tint = PaidForeground
                         )
                         Text(
                             text = operationState.message,
-                            style = ShakifyTextStyles.body,
-                            color = ShakifyColors.Success
+                            style = MaterialTheme.typography.bodyLarge.tabularNumbers(),
+                            color = PaidForeground
                         )
                     }
                 }
@@ -176,21 +175,21 @@ fun BackupScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(ShakifyRadius.card))
-                            .background(ShakifyColors.ErrorSoft)
-                            .padding(ShakifySpacing.space4),
+                            .clip(RoundedCornerShape(ShakifyDimensions.radiusCard))
+                            .background(ErrorBackground)
+                            .padding(ShakifyDimensions.cardPadding),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                        horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.ErrorOutline,
+                            imageVector = Icons.Outlined.ErrorOutline,
                             contentDescription = null,
-                            tint = ShakifyColors.Error
+                            tint = ErrorForeground
                         )
                         Text(
                             text = operationState.message,
-                            style = ShakifyTextStyles.body,
-                            color = ShakifyColors.Error
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = ErrorForeground
                         )
                     }
                 }
@@ -198,76 +197,61 @@ fun BackupScreen(
                 BackupOperationState.Idle -> Unit
             }
 
-            // Export card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(ShakifyRadius.card),
-                colors = CardDefaults.cardColors(containerColor = ShakifyColors.Surface),
-                border = BorderStroke(1.dp, ShakifyColors.Border),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-            ) {
+            ShakifyCard {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(ShakifySpacing.space4),
-                    verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                        .padding(ShakifyDimensions.cardPadding),
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
                 ) {
                     Text(
                         text = "Ekspor Backup Database",
-                        style = ShakifyTextStyles.sectionTitle,
-                        color = ShakifyColors.TextPrimary
+                        style = MaterialTheme.typography.titleLarge,
+                        color = TextCharcoal
                     )
                     Text(
                         text = "Simpan salinan file database (.db) berisi seluruh pelanggan, order, kasbon, stok kaleng, dan catatan timbang ke folder ponsel atau Google Drive.",
-                        style = ShakifyTextStyles.body,
-                        color = ShakifyColors.TextSecondary
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = TextSecondary
                     )
                     ShakifyButton(
-                        text = "Simpan Backup (.db)",
+                        text = if (isProcessing) "Memproses..." else "Simpan Backup (.db)",
                         onClick = {
                             val dateStamp = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)
                             exportLauncher.launch("shakify_backup_$dateStamp.db")
                         },
                         enabled = !isProcessing,
-                        leadingIcon = Icons.Rounded.Backup,
+                        leadingIcon = Icons.Outlined.Backup,
                         variant = ShakifyButtonVariant.PRIMARY,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
 
-            // Restore card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(ShakifyRadius.card),
-                colors = CardDefaults.cardColors(containerColor = ShakifyColors.Surface),
-                border = BorderStroke(1.dp, ShakifyColors.Border),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-            ) {
+            ShakifyCard {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(ShakifySpacing.space4),
-                    verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                        .padding(ShakifyDimensions.cardPadding),
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
                 ) {
                     Text(
                         text = "Pulihkan dari File Backup",
-                        style = ShakifyTextStyles.sectionTitle,
-                        color = ShakifyColors.TextPrimary
+                        style = MaterialTheme.typography.titleLarge,
+                        color = TextCharcoal
                     )
                     Text(
                         text = "Pilih file backup (.db) yang pernah disimpan untuk mengembalikan data. Data yang ada sekarang akan digantikan setelah konfirmasi.",
-                        style = ShakifyTextStyles.body,
-                        color = ShakifyColors.TextSecondary
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = TextSecondary
                     )
                     ShakifyButton(
                         text = "Pilih File Backup (.db)",
-                        onClick = {
-                            importLauncher.launch(arrayOf("*/*"))
-                        },
+                        onClick = { importLauncher.launch(arrayOf("*/*")) },
                         enabled = !isProcessing,
-                        leadingIcon = Icons.Rounded.Restore,
+                        leadingIcon = Icons.Outlined.Restore,
                         variant = ShakifyButtonVariant.SECONDARY,
+                        isCta = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -276,34 +260,18 @@ fun BackupScreen(
     }
 
     pendingRestoreUri?.let { chosenUri ->
-        AlertDialog(
-            onDismissRequest = { pendingRestoreUri = null },
-            containerColor = ShakifyColors.Surface,
-            title = {
-                Text(
-                    text = "Timpa Data Saat Ini?",
-                    style = ShakifyTextStyles.sectionTitle,
-                    color = ShakifyColors.TextPrimary
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)) {
-                    Text(
-                        text = "Seluruh transaksi, kasbon, pelanggan, stok, dan riwayat timbang yang tersimpan sekarang akan diganti dengan data dari file backup yang dipilih.",
-                        style = ShakifyTextStyles.body,
-                        color = ShakifyColors.TextSecondary
-                    )
-                    Spacer(modifier = Modifier.height(ShakifySpacing.space1))
-                    Text(
-                        text = "Aplikasi akan dimuat ulang otomatis setelah pemulihan selesai.",
-                        style = ShakifyTextStyles.supporting,
-                        color = ShakifyColors.Warning
-                    )
-                }
-            },
-            confirmButton = {
+        ShakifyDialog(
+            title = "Timpa Data Saat Ini?",
+            onDismiss = { pendingRestoreUri = null },
+            actions = {
                 ShakifyButton(
-                    text = "Ya, Pulihkan Data",
+                    text = "Batal",
+                    onClick = { pendingRestoreUri = null },
+                    variant = ShakifyButtonVariant.SECONDARY,
+                    modifier = Modifier.weight(1f)
+                )
+                ShakifyButton(
+                    text = "Timpa & Pulihkan",
                     onClick = {
                         pendingRestoreUri = null
                         onRestoreBackup(chosenUri) {
@@ -317,21 +285,27 @@ fun BackupScreen(
                             }
                         }
                     },
-                    variant = ShakifyButtonVariant.DESTRUCTIVE
-                )
-            },
-            dismissButton = {
-                ShakifyButton(
-                    text = "Batal",
-                    onClick = { pendingRestoreUri = null },
-                    variant = ShakifyButtonVariant.SECONDARY
+                    variant = ShakifyButtonVariant.DESTRUCTIVE,
+                    modifier = Modifier.weight(1f)
                 )
             }
-        )
+        ) {
+            Text(
+                text = "Seluruh transaksi, kasbon, pelanggan, stok, dan riwayat timbang yang tersimpan sekarang akan diganti dengan data dari file backup yang dipilih.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = TextSecondary
+            )
+            Spacer(modifier = Modifier.height(ShakifyDimensions.spaceXs))
+            Text(
+                text = "Aplikasi akan dimuat ulang otomatis setelah pemulihan selesai.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = DebtForeground
+            )
+        }
     }
 }
 
-@Preview(showBackground = true, widthDp = 360, fontScale = 1.3f)
+@Preview(showBackground = true, widthDp = 320, fontScale = 1.3f)
 @Composable
 private fun BackupScreenPreview() {
     ShakifyTheme {

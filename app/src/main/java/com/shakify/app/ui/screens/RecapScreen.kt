@@ -2,31 +2,32 @@ package com.shakify.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Assessment
-import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.RestaurantMenu
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,7 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.shakify.app.data.local.entity.InventoryItemEntity
@@ -46,13 +47,28 @@ import com.shakify.app.ui.components.LoadingStateView
 import com.shakify.app.ui.components.RupiahText
 import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
+import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
-import com.shakify.app.ui.theme.ShakifyColors
-import com.shakify.app.ui.theme.ShakifyRadius
-import com.shakify.app.ui.theme.ShakifySpacing
-import com.shakify.app.ui.theme.ShakifyTextStyles
+import com.shakify.app.ui.theme.AppBackground
+import com.shakify.app.ui.theme.BorderControl
+import com.shakify.app.ui.theme.BorderSubtle
+import com.shakify.app.ui.theme.DebtBackground
+import com.shakify.app.ui.theme.DebtForeground
+import com.shakify.app.ui.theme.LowStockBackground
+import com.shakify.app.ui.theme.LowStockForeground
+import com.shakify.app.ui.theme.OnPrimaryContainer
+import com.shakify.app.ui.theme.PaidBackground
+import com.shakify.app.ui.theme.PaidForeground
+import com.shakify.app.ui.theme.PrimaryContainer
+import com.shakify.app.ui.theme.PrimaryGreen
+import com.shakify.app.ui.theme.ShakifyDimensions
 import com.shakify.app.ui.theme.ShakifyTheme
+import com.shakify.app.ui.theme.SurfaceVariant
+import com.shakify.app.ui.theme.SurfaceWhite
+import com.shakify.app.ui.theme.TextCharcoal
+import com.shakify.app.ui.theme.TextSecondary
+import com.shakify.app.ui.theme.tabularNumbers
 
 @Composable
 fun RecapScreen(
@@ -68,17 +84,18 @@ fun RecapScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(ShakifyColors.Background)
+            .background(AppBackground)
+            .statusBarsPadding()
     ) {
         when (state) {
             is UiState.Loading -> {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = ShakifySpacing.space5, vertical = ShakifySpacing.space4)
+                        .padding(ShakifyDimensions.screenPadding)
                 ) {
                     RecapHeader(subtitle = "Tutup buku harian, stok kaleng, dan menu")
-                    Spacer(modifier = Modifier.height(ShakifySpacing.space4))
+                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     LoadingStateView(message = "Memuat rekap keuangan...")
                 }
             }
@@ -87,10 +104,10 @@ fun RecapScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = ShakifySpacing.space5, vertical = ShakifySpacing.space4)
+                        .padding(ShakifyDimensions.screenPadding)
                 ) {
                     RecapHeader(subtitle = "Tutup buku harian, stok kaleng, dan menu")
-                    Spacer(modifier = Modifier.height(ShakifySpacing.space4))
+                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     ErrorStateView(message = state.message, onRetry = onRetry)
                 }
             }
@@ -99,11 +116,8 @@ fun RecapScreen(
                 val content = state.data
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        horizontal = ShakifySpacing.space5,
-                        vertical = ShakifySpacing.space4
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                    contentPadding = PaddingValues(ShakifyDimensions.screenPadding),
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
                 ) {
                     item(key = "header") {
                         RecapHeader(subtitle = content.periodDateLabel)
@@ -112,7 +126,7 @@ fun RecapScreen(
                     item(key = "period_tabs") {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
+                            horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
                         ) {
                             RecapPeriod.entries.forEach { period ->
                                 RecapPeriodPill(
@@ -128,7 +142,7 @@ fun RecapScreen(
                     if (content.transactionCount == 0 && content.cashReceived == 0L && content.transferReceived == 0L) {
                         item(key = "empty_period") {
                             EmptyStateView(
-                                icon = Icons.Rounded.Assessment,
+                                icon = Icons.Outlined.BarChart,
                                 title = "Belum ada transaksi ${content.period.label.lowercase()}",
                                 description = "Ringkasan uang tunai laci, transfer masuk, pelunasan kasbon, dan porsi terjual akan tampil otomatis setelah ada transaksi."
                             )
@@ -161,45 +175,45 @@ fun RecapScreen(
                     item(key = "menu_header") {
                         Text(
                             text = "Pengaturan & Operasional",
-                            style = ShakifyTextStyles.sectionTitle,
-                            color = ShakifyColors.TextPrimary,
-                            modifier = Modifier.padding(top = ShakifySpacing.space2)
+                            style = MaterialTheme.typography.titleLarge,
+                            color = TextCharcoal,
+                            modifier = Modifier.padding(top = ShakifyDimensions.spaceSm)
                         )
                     }
 
                     item(key = "menu_inventory") {
                         RecapActionRowCard(
-                            icon = Icons.Rounded.Inventory2,
+                            icon = Icons.Outlined.Inventory2,
                             title = "Manajemen Stok Kaleng",
                             subtitle = if (content.lowStockItems.isNotEmpty()) {
                                 "${content.lowStockItems.size} item stok menipis dari ${content.totalInventoryCount} kaleng"
                             } else {
                                 "${content.totalInventoryCount} item kaleng segel terpantau 1:1"
                             },
-                            iconTint = ShakifyColors.Warning,
-                            iconBackground = ShakifyColors.WarningSoft,
+                            iconTint = LowStockForeground,
+                            iconBackground = LowStockBackground,
                             onClick = onOpenInventory
                         )
                     }
 
                     item(key = "menu_catalog") {
                         RecapActionRowCard(
-                            icon = Icons.Rounded.RestaurantMenu,
+                            icon = Icons.Outlined.RestaurantMenu,
                             title = "Master Menu & Harga",
                             subtitle = "${content.activeProductCount} dari ${content.totalProductCount} varian aktif di kasir",
-                            iconTint = ShakifyColors.PrimaryStrong,
-                            iconBackground = ShakifyColors.PrimarySoft,
+                            iconTint = PrimaryGreen,
+                            iconBackground = PrimaryContainer,
                             onClick = onOpenCatalog
                         )
                     }
 
                     item(key = "menu_backup") {
                         RecapActionRowCard(
-                            icon = Icons.Rounded.Backup,
-                            title = "Backup & Restore Data",
+                            icon = Icons.Outlined.Backup,
+                            title = "Backup & Restore",
                             subtitle = "Ekspor atau pulihkan database lokal (.db)",
-                            iconTint = ShakifyColors.Success,
-                            iconBackground = ShakifyColors.SuccessSoft,
+                            iconTint = PaidForeground,
+                            iconBackground = PaidBackground,
                             onClick = onOpenBackup
                         )
                     }
@@ -214,14 +228,14 @@ private fun RecapHeader(subtitle: String) {
     Column {
         Text(
             text = "Rekap",
-            style = ShakifyTextStyles.pageTitle,
-            color = ShakifyColors.TextPrimary
+            style = MaterialTheme.typography.headlineMedium,
+            color = TextCharcoal
         )
-        Spacer(modifier = Modifier.height(ShakifySpacing.space1))
+        Spacer(modifier = Modifier.height(ShakifyDimensions.spaceXs))
         Text(
             text = subtitle,
-            style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-            color = ShakifyColors.TextSecondary
+            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+            color = TextSecondary
         )
     }
 }
@@ -233,24 +247,34 @@ private fun RecapPeriodPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val shape = RoundedCornerShape(ShakifyDimensions.radiusControl)
     Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(ShakifyRadius.pill),
-        color = if (selected) ShakifyColors.PrimarySoft else ShakifyColors.Surface,
+        shape = shape,
+        color = if (selected) PrimaryContainer else SurfaceWhite,
         border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) ShakifyColors.Primary else ShakifyColors.Border
+            width = if (selected) ShakifyDimensions.focusBorderWidth else ShakifyDimensions.borderWidth,
+            color = if (selected) PrimaryGreen else BorderControl
         ),
-        modifier = modifier.heightIn(min = 48.dp)
+        modifier = modifier
+            .heightIn(min = ShakifyDimensions.touchMin)
+            .clip(shape)
+            .selectable(
+                selected = selected,
+                role = Role.Tab,
+                onClick = onClick
+            )
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = ShakifySpacing.space3, vertical = ShakifySpacing.space2)
+            modifier = Modifier.padding(
+                horizontal = ShakifyDimensions.spaceMd,
+                vertical = ShakifyDimensions.spaceSm
+            )
         ) {
             Text(
                 text = label,
-                style = ShakifyTextStyles.button,
-                color = if (selected) ShakifyColors.PrimaryStrong else ShakifyColors.TextPrimary
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) OnPrimaryContainer else TextCharcoal
             )
         }
     }
@@ -258,59 +282,53 @@ private fun RecapPeriodPill(
 
 @Composable
 private fun CashboxSummaryCard(content: RecapUiContent) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(ShakifyRadius.card),
-        colors = CardDefaults.cardColors(containerColor = ShakifyColors.Surface),
-        border = BorderStroke(1.dp, ShakifyColors.Border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
+    ShakifyCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(ShakifySpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                .padding(ShakifyDimensions.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
         ) {
             Text(
                 text = "Uang Masuk (${content.period.label})",
-                style = ShakifyTextStyles.cardTitle,
-                color = ShakifyColors.TextPrimary
+                style = MaterialTheme.typography.titleMedium,
+                color = TextCharcoal
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
             ) {
                 MetricTile(
-                    label = "Tunai di Laci",
+                    label = "Uang Tunai di Laci",
                     amount = content.cashReceived,
-                    containerColor = ShakifyColors.PastelMint,
+                    containerColor = PrimaryContainer,
                     modifier = Modifier.weight(1f)
                 )
                 MetricTile(
                     label = "Transfer Masuk",
                     amount = content.transferReceived,
-                    containerColor = ShakifyColors.PastelLavender,
+                    containerColor = SurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
             }
 
-            HorizontalDivider(color = ShakifyColors.Border)
+            HorizontalDivider(thickness = ShakifyDimensions.borderWidth, color = BorderSubtle)
 
             RecapKeyValueRow(
                 label = "Total Uang Masuk",
                 amount = content.cashReceived + content.transferReceived,
-                amountColor = ShakifyColors.Success
+                amountColor = PaidForeground
             )
             RecapKeyValueRow(
-                label = "Termasuk Pelunasan Kasbon Lama",
+                label = "Pelunasan Kasbon Lama",
                 amount = content.oldDebtRepaid,
-                amountColor = ShakifyColors.TextSecondary
+                amountColor = TextSecondary
             )
             RecapKeyValueRow(
                 label = "Kasbon Baru (${content.period.label})",
                 amount = content.newDebtInPeriod,
-                amountColor = ShakifyColors.Error
+                amountColor = DebtForeground
             )
         }
     }
@@ -318,18 +336,12 @@ private fun CashboxSummaryCard(content: RecapUiContent) {
 
 @Composable
 private fun SalesBreakdownCard(content: RecapUiContent) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(ShakifyRadius.card),
-        colors = CardDefaults.cardColors(containerColor = ShakifyColors.Surface),
-        border = BorderStroke(1.dp, ShakifyColors.Border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
+    ShakifyCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(ShakifySpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                .padding(ShakifyDimensions.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -338,43 +350,43 @@ private fun SalesBreakdownCard(content: RecapUiContent) {
             ) {
                 Text(
                     text = "Ringkasan Penjualan",
-                    style = ShakifyTextStyles.cardTitle,
-                    color = ShakifyColors.TextPrimary
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextCharcoal
                 )
                 Text(
                     text = "${content.transactionCount} transaksi",
-                    style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-                    color = ShakifyColors.TextSecondary
+                    style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                    color = TextSecondary
                 )
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
             ) {
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(ShakifyRadius.small))
-                        .background(ShakifyColors.PastelYellow)
-                        .padding(ShakifySpacing.space3),
-                    verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space1)
+                        .clip(RoundedCornerShape(ShakifyDimensions.radiusChip))
+                        .background(SurfaceVariant)
+                        .padding(ShakifyDimensions.spaceMd),
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
                 ) {
                     Text(
-                        text = "Gelas / Porsi Terjual",
-                        style = ShakifyTextStyles.supporting,
-                        color = ShakifyColors.TextSecondary
+                        text = "Total Porsi Keluar",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
                     )
                     Text(
                         text = "${content.cupsSold} porsi",
-                        style = ShakifyTextStyles.nominal,
-                        color = ShakifyColors.TextPrimary
+                        style = MaterialTheme.typography.titleLarge.tabularNumbers(),
+                        color = TextCharcoal
                     )
                 }
                 MetricTile(
                     label = "Total Omzet",
                     amount = content.servingRevenue + content.retailRevenue,
-                    containerColor = ShakifyColors.PastelPeach,
+                    containerColor = PrimaryContainer,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -382,12 +394,12 @@ private fun SalesBreakdownCard(content: RecapUiContent) {
             RecapKeyValueRow(
                 label = "Omzet Seduhan & Booster",
                 amount = content.servingRevenue,
-                amountColor = ShakifyColors.TextPrimary
+                amountColor = TextCharcoal
             )
             RecapKeyValueRow(
-                label = "Omzet Produk Kaleng Utuh",
+                label = "Omzet Produk Utuh",
                 amount = content.retailRevenue,
-                amountColor = ShakifyColors.TextPrimary
+                amountColor = TextCharcoal
             )
         }
     }
@@ -395,28 +407,24 @@ private fun SalesBreakdownCard(content: RecapUiContent) {
 
 @Composable
 private fun OutstandingDebtBanner(totalDebt: Long) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(ShakifyRadius.card))
-            .background(ShakifyColors.ErrorSoft)
-            .border(1.dp, ShakifyColors.Border, RoundedCornerShape(ShakifyRadius.card))
-            .padding(ShakifySpacing.space4),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+            .clip(RoundedCornerShape(ShakifyDimensions.radiusCard))
+            .background(DebtBackground)
+            .padding(ShakifyDimensions.cardPadding),
+        verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "Total Kasbon Beredar (Semua Waktu)",
-                style = ShakifyTextStyles.supporting.copy(fontWeight = FontWeight.SemiBold),
-                color = ShakifyColors.Error
-            )
-            RupiahText(
-                amount = totalDebt,
-                style = ShakifyTextStyles.nominal,
-                color = ShakifyColors.Error
-            )
-        }
+        Text(
+            text = "Total Kasbon Beredar (Semua Waktu)",
+            style = MaterialTheme.typography.titleSmall,
+            color = DebtForeground
+        )
+        RupiahText(
+            amount = totalDebt,
+            style = MaterialTheme.typography.headlineSmall,
+            color = DebtForeground
+        )
     }
 }
 
@@ -425,23 +433,20 @@ private fun LowStockWarningCard(
     lowStockItems: List<InventoryItemEntity>,
     onOpenInventory: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(ShakifyRadius.card),
-        colors = CardDefaults.cardColors(containerColor = ShakifyColors.WarningSoft),
-        border = BorderStroke(1.dp, ShakifyColors.Border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ShakifyCard(
+        containerColor = LowStockBackground,
+        borderColor = BorderSubtle
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(ShakifySpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
+                .padding(ShakifyDimensions.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
         ) {
             Text(
                 text = "Peringatan Stok Kaleng Menipis (${lowStockItems.size})",
-                style = ShakifyTextStyles.cardTitle.copy(fontFeatureSettings = "tnum"),
-                color = ShakifyColors.Warning
+                style = MaterialTheme.typography.titleSmall.tabularNumbers(),
+                color = LowStockForeground
             )
             lowStockItems.take(4).forEach { item ->
                 Row(
@@ -451,11 +456,11 @@ private fun LowStockWarningCard(
                 ) {
                     Text(
                         text = item.name,
-                        style = ShakifyTextStyles.supporting,
-                        color = ShakifyColors.TextPrimary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextCharcoal,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(end = ShakifySpacing.space2)
+                            .padding(end = ShakifyDimensions.spaceSm)
                     )
                     StatusChip(
                         type = if (item.sealedQty <= 0) StatusChipType.SEGEL_KOSONG else StatusChipType.STOK_MENIPIS,
@@ -466,15 +471,15 @@ private fun LowStockWarningCard(
             if (lowStockItems.size > 4) {
                 Text(
                     text = "Dan ${lowStockItems.size - 4} item lainnya",
-                    style = ShakifyTextStyles.supporting,
-                    color = ShakifyColors.Warning
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LowStockForeground
                 )
             }
-            Spacer(modifier = Modifier.height(ShakifySpacing.space1))
+            Spacer(modifier = Modifier.height(ShakifyDimensions.spaceXs))
             ShakifyButton(
                 text = "Kelola Stok Kaleng",
                 onClick = onOpenInventory,
-                leadingIcon = Icons.Rounded.Inventory2,
+                leadingIcon = Icons.Outlined.Inventory2,
                 variant = ShakifyButtonVariant.SECONDARY,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -491,20 +496,20 @@ private fun MetricTile(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(ShakifyRadius.small))
+            .clip(RoundedCornerShape(ShakifyDimensions.radiusChip))
             .background(containerColor)
-            .padding(ShakifySpacing.space3),
-        verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space1)
+            .padding(ShakifyDimensions.spaceMd),
+        verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
     ) {
         Text(
             text = label,
-            style = ShakifyTextStyles.supporting,
-            color = ShakifyColors.TextSecondary
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary
         )
         RupiahText(
             amount = amount,
-            style = ShakifyTextStyles.nominal,
-            color = ShakifyColors.TextPrimary
+            style = MaterialTheme.typography.titleLarge,
+            color = TextCharcoal
         )
     }
 }
@@ -522,15 +527,15 @@ private fun RecapKeyValueRow(
     ) {
         Text(
             text = label,
-            style = ShakifyTextStyles.supporting,
-            color = ShakifyColors.TextSecondary,
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
             modifier = Modifier
                 .weight(1f)
-                .padding(end = ShakifySpacing.space2)
+                .padding(end = ShakifyDimensions.spaceSm)
         )
         RupiahText(
             amount = amount,
-            style = ShakifyTextStyles.cardTitle,
+            style = MaterialTheme.typography.titleSmall,
             color = amountColor
         )
     }
@@ -545,27 +550,21 @@ private fun RecapActionRowCard(
     iconBackground: Color,
     onClick: () -> Unit
 ) {
-    Card(
+    ShakifyCard(
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 60.dp),
-        shape = RoundedCornerShape(ShakifyRadius.card),
-        colors = CardDefaults.cardColors(containerColor = ShakifyColors.Surface),
-        border = BorderStroke(1.dp, ShakifyColors.Border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        modifier = Modifier.heightIn(min = ShakifyDimensions.touchMin)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(ShakifySpacing.space4),
+                .padding(ShakifyDimensions.cardPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+            horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
         ) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(ShakifyRadius.small))
+                    .clip(RoundedCornerShape(ShakifyDimensions.radiusChip))
                     .background(iconBackground),
                 contentAlignment = Alignment.Center
             ) {
@@ -573,31 +572,31 @@ private fun RecapActionRowCard(
                     imageVector = icon,
                     contentDescription = null,
                     tint = iconTint,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(ShakifyDimensions.iconDefault)
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = ShakifyTextStyles.cardTitle,
-                    color = ShakifyColors.TextPrimary
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TextCharcoal
                 )
                 Text(
                     text = subtitle,
-                    style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-                    color = ShakifyColors.TextSecondary
+                    style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                    color = TextSecondary
                 )
             }
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,
                 contentDescription = "Buka $title",
-                tint = ShakifyColors.TextMuted
+                tint = TextSecondary
             )
         }
     }
 }
 
-@Preview(showBackground = true, widthDp = 360, fontScale = 1.3f)
+@Preview(showBackground = true, widthDp = 320, fontScale = 1.3f)
 @Composable
 private fun RecapScreenPreview() {
     ShakifyTheme {
@@ -605,7 +604,7 @@ private fun RecapScreenPreview() {
             state = UiState.Success(
                 RecapUiContent(
                     period = RecapPeriod.TODAY,
-                    periodDateLabel = "Tutup buku hari ini (17/12/2026)",
+                    periodDateLabel = "Tutup buku hari ini (18/12/2026)",
                     cashReceived = 180000L,
                     transferReceived = 95000L,
                     oldDebtRepaid = 45000L,

@@ -1,8 +1,5 @@
 package com.shakify.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,24 +7,26 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.LocalCafe
-import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,9 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.shakify.app.data.local.dao.TransactionWithDetails
@@ -49,60 +45,66 @@ import com.shakify.app.data.local.entity.PaymentMethod
 import com.shakify.app.data.local.entity.PaymentStatus
 import com.shakify.app.data.local.entity.TransactionEntity
 import com.shakify.app.data.local.entity.TransactionItemEntity
-import com.shakify.app.data.repository.OrderDraftLine
-import com.shakify.app.data.repository.OrderPaymentOption
 import com.shakify.app.ui.UiState
 import com.shakify.app.ui.components.EmptyStateView
 import com.shakify.app.ui.components.ErrorStateView
+import com.shakify.app.ui.components.IndonesianLocale
 import com.shakify.app.ui.components.LoadingStateView
 import com.shakify.app.ui.components.RupiahText
 import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
+import com.shakify.app.ui.components.ShakifyCard
+import com.shakify.app.ui.components.ShakifyDialog
 import com.shakify.app.ui.components.StageCheckbox
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
-import com.shakify.app.ui.theme.ShakifyColors
-import com.shakify.app.ui.theme.ShakifyRadius
-import com.shakify.app.ui.theme.ShakifySpacing
-import com.shakify.app.ui.theme.ShakifyTextStyles
+import com.shakify.app.ui.components.formatRupiah
+import com.shakify.app.ui.components.formatTimeIndo
+import com.shakify.app.ui.theme.AppBackground
+import com.shakify.app.ui.theme.BorderSubtle
+import com.shakify.app.ui.theme.OnPrimary
+import com.shakify.app.ui.theme.PrimaryGreen
+import com.shakify.app.ui.theme.ShakifyDimensions
 import com.shakify.app.ui.theme.ShakifyTheme
-import java.time.Instant
+import com.shakify.app.ui.theme.TextCharcoal
+import com.shakify.app.ui.theme.TextSecondary
+import com.shakify.app.ui.theme.tabularNumbers
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-private val indonesianLocale = Locale("in", "ID")
-private val todayDateFormatter = DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", indonesianLocale)
-private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm", indonesianLocale)
+private val todayDateFormatter = DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", IndonesianLocale)
 
 @Composable
 fun TodayScreen(
     state: UiState<TodayUiContent>,
     onRetry: () -> Unit,
+    onOpenNewOrder: () -> Unit,
     onToggleStage: (TransactionWithDetails, ServingStage, Boolean) -> Unit,
     onMarkTakeAwayDone: (Long) -> Unit,
     onSettleTransaction: (Long, PaymentMethod) -> Unit,
-    onCreateQuickCustomer: (String, String, String, (Long) -> Unit, (String) -> Unit) -> Unit,
-    onUpdateProductDefaultPrice: (Long, Long) -> Unit,
-    onSubmitOrder: (Long, OrderType, List<OrderDraftLine>, OrderPaymentOption, () -> Unit, (String) -> Unit) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showNewOrderSheet by remember { mutableStateOf(false) }
     var settleTarget by remember { mutableStateOf<TransactionWithDetails?>(null) }
-
     val todayFormatted = remember { LocalDate.now().format(todayDateFormatter) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = ShakifyColors.Background,
+        containerColor = AppBackground,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             if (state is UiState.Success) {
                 ExtendedFloatingActionButton(
-                    onClick = { showNewOrderSheet = true },
-                    shape = RoundedCornerShape(ShakifyRadius.pill),
-                    containerColor = ShakifyColors.PrimaryStrong,
-                    contentColor = ShakifyColors.OnAccent,
+                    onClick = onOpenNewOrder,
+                    shape = RoundedCornerShape(ShakifyDimensions.radiusControl),
+                    containerColor = PrimaryGreen,
+                    contentColor = OnPrimary,
+                    elevation = FloatingActionButtonDefaults.elevation(
+                        defaultElevation = 2.dp,
+                        pressedElevation = 2.dp,
+                        focusedElevation = 2.dp,
+                        hoveredElevation = 2.dp
+                    ),
+                    modifier = Modifier.heightIn(min = ShakifyDimensions.ctaMin),
                     icon = {
                         Icon(
                             imageVector = Icons.Rounded.Add,
@@ -112,7 +114,7 @@ fun TodayScreen(
                     text = {
                         Text(
                             text = "Order Baru",
-                            style = ShakifyTextStyles.button
+                            style = MaterialTheme.typography.labelLarge
                         )
                     }
                 )
@@ -125,10 +127,11 @@ fun TodayScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(horizontal = ShakifySpacing.space5, vertical = ShakifySpacing.space4)
+                        .statusBarsPadding()
+                        .padding(ShakifyDimensions.screenPadding)
                 ) {
                     TodayHeader(dateLabel = todayFormatted)
-                    Spacer(modifier = Modifier.height(ShakifySpacing.space4))
+                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     LoadingStateView(message = "Memuat antrean hari ini...")
                 }
             }
@@ -138,10 +141,11 @@ fun TodayScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(horizontal = ShakifySpacing.space5, vertical = ShakifySpacing.space4)
+                        .statusBarsPadding()
+                        .padding(ShakifyDimensions.screenPadding)
                 ) {
                     TodayHeader(dateLabel = todayFormatted)
-                    Spacer(modifier = Modifier.height(ShakifySpacing.space4))
+                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     ErrorStateView(
                         message = state.message,
                         onRetry = onRetry
@@ -154,14 +158,15 @@ fun TodayScreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding),
+                        .padding(innerPadding)
+                        .statusBarsPadding(),
                     contentPadding = PaddingValues(
-                        start = ShakifySpacing.space5,
-                        end = ShakifySpacing.space5,
-                        top = ShakifySpacing.space4,
-                        bottom = 96.dp
+                        start = ShakifyDimensions.screenPadding,
+                        end = ShakifyDimensions.screenPadding,
+                        top = ShakifyDimensions.spaceLg,
+                        bottom = 88.dp
                     ),
-                    verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
                 ) {
                     item(key = "header") {
                         TodayHeader(dateLabel = todayFormatted)
@@ -174,12 +179,12 @@ fun TodayScreen(
                     if (content.activeQueue.isEmpty() && content.completedToday.isEmpty()) {
                         item(key = "empty") {
                             EmptyStateView(
-                                icon = Icons.Rounded.LocalCafe,
-                                title = "Belum ada order hari ini",
-                                description = "Catat order minuman atau kaleng utuh untuk mulai memantau antrean penyajian Aloe, Teh, dan Shake.",
-                                actionLabel = "Catat Order Baru",
+                                icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                                title = "Belum ada antrean aktif",
+                                description = "Catat order minuman atau kaleng utuh untuk memantau tahapan seduh Aloe, Teh, dan Shake.",
+                                actionLabel = "Order Baru",
                                 actionIcon = Icons.Rounded.Add,
-                                onAction = { showNewOrderSheet = true }
+                                onAction = onOpenNewOrder
                             )
                         }
                     } else {
@@ -187,9 +192,9 @@ fun TodayScreen(
                             item(key = "active_header") {
                                 Text(
                                     text = "Antrean Saji (${content.activeQueue.size})",
-                                    style = ShakifyTextStyles.sectionTitle,
-                                    color = ShakifyColors.TextPrimary,
-                                    modifier = Modifier.padding(top = ShakifySpacing.space2)
+                                    style = MaterialTheme.typography.titleLarge.tabularNumbers(),
+                                    color = TextCharcoal,
+                                    modifier = Modifier.padding(top = ShakifyDimensions.spaceSm)
                                 )
                             }
                             items(
@@ -213,9 +218,9 @@ fun TodayScreen(
                             item(key = "done_header") {
                                 Text(
                                     text = "Selesai Hari Ini (${content.completedToday.size})",
-                                    style = ShakifyTextStyles.sectionTitle,
-                                    color = ShakifyColors.TextPrimary,
-                                    modifier = Modifier.padding(top = ShakifySpacing.space2)
+                                    style = MaterialTheme.typography.titleLarge.tabularNumbers(),
+                                    color = TextCharcoal,
+                                    modifier = Modifier.padding(top = ShakifyDimensions.spaceSm)
                                 )
                             }
                             items(
@@ -235,18 +240,6 @@ fun TodayScreen(
                             }
                         }
                     }
-                }
-
-                if (showNewOrderSheet) {
-                    NewOrderSheet(
-                        customers = content.customers,
-                        activeProducts = content.activeProducts,
-                        inventoryById = content.inventoryById,
-                        onCreateQuickCustomer = onCreateQuickCustomer,
-                        onUpdateProductDefaultPrice = onUpdateProductDefaultPrice,
-                        onSubmitOrder = onSubmitOrder,
-                        onDismiss = { showNewOrderSheet = false }
-                    )
                 }
             }
         }
@@ -269,89 +262,71 @@ private fun TodayHeader(dateLabel: String) {
     Column {
         Text(
             text = "Hari Ini",
-            style = ShakifyTextStyles.pageTitle,
-            color = ShakifyColors.TextPrimary
+            style = MaterialTheme.typography.headlineMedium,
+            color = TextCharcoal
         )
-        Spacer(modifier = Modifier.height(ShakifySpacing.space1))
+        Spacer(modifier = Modifier.height(ShakifyDimensions.spaceXs))
         Text(
             text = dateLabel,
-            style = ShakifyTextStyles.supporting,
-            color = ShakifyColors.TextSecondary
+            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+            color = TextSecondary
         )
     }
 }
 
 @Composable
 private fun TodaySummaryRow(metrics: TodaySummaryMetrics) {
-    Column(verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
-        ) {
-            SummaryMetricCard(
-                label = "Pesanan",
-                valueText = metrics.totalOrders.toString(),
-                subtitle = if (metrics.activeQueueCount > 0) "${metrics.activeQueueCount} antrean aktif" else "Semua selesai",
-                containerColor = ShakifyColors.PastelPeach,
-                modifier = Modifier.weight(1f)
-            )
-            SummaryMetricCard(
-                label = "Omzet Hari Ini",
-                valueContent = {
-                    RupiahText(
-                        amount = metrics.totalOmzet,
-                        style = ShakifyTextStyles.nominal,
-                        color = ShakifyColors.TextPrimary
-                    )
-                },
-                subtitle = if (metrics.kasbonToday > 0L) {
-                    "Masuk ${com.shakify.app.ui.components.formatRupiah(metrics.paidReceivedToday)}"
-                } else {
-                    "Uang masuk hari ini"
-                },
-                containerColor = ShakifyColors.PastelMint,
-                modifier = Modifier.weight(1.3f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun SummaryMetricCard(
-    label: String,
-    subtitle: String,
-    containerColor: Color,
-    modifier: Modifier = Modifier,
-    valueText: String? = null,
-    valueContent: (@Composable () -> Unit)? = null
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(ShakifyRadius.card))
-            .background(containerColor)
-            .border(1.dp, ShakifyColors.Border, RoundedCornerShape(ShakifyRadius.card))
-            .padding(ShakifySpacing.space4),
-        verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space1)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
     ) {
-        Text(
-            text = label,
-            style = ShakifyTextStyles.supporting,
-            color = ShakifyColors.TextSecondary
-        )
-        if (valueContent != null) {
-            valueContent()
-        } else if (valueText != null) {
-            Text(
-                text = valueText,
-                style = ShakifyTextStyles.nominal,
-                color = ShakifyColors.TextPrimary
-            )
+        ShakifyCard(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.padding(ShakifyDimensions.cardPadding),
+                verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
+            ) {
+                Text(
+                    text = "Pesanan",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
+                Text(
+                    text = metrics.totalOrders.toString(),
+                    style = MaterialTheme.typography.headlineLarge.tabularNumbers(),
+                    color = TextCharcoal
+                )
+                Text(
+                    text = if (metrics.activeQueueCount > 0) "${metrics.activeQueueCount} antrean aktif" else "Semua selesai",
+                    style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                    color = TextSecondary
+                )
+            }
         }
-        Text(
-            text = subtitle,
-            style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-            color = ShakifyColors.TextSecondary
-        )
+        ShakifyCard(modifier = Modifier.weight(1.3f)) {
+            Column(
+                modifier = Modifier.padding(ShakifyDimensions.cardPadding),
+                verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
+            ) {
+                Text(
+                    text = "Omzet Hari Ini",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
+                RupiahText(
+                    amount = metrics.totalOmzet,
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                Text(
+                    text = if (metrics.kasbonToday > 0L) {
+                        "Masuk ${formatRupiah(metrics.paidReceivedToday)}"
+                    } else {
+                        "Uang masuk hari ini"
+                    },
+                    style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                    color = TextSecondary
+                )
+            }
+        }
     }
 }
 
@@ -364,23 +339,15 @@ private fun TodayOrderCard(
     onClickSettle: () -> Unit
 ) {
     val tx = details.transaction
-    val timeLabel = remember(tx.date) {
-        Instant.ofEpochMilli(tx.date).atZone(ZoneId.systemDefault()).format(timeFormatter)
-    }
+    val timeLabel = remember(tx.date) { formatTimeIndo(tx.date) }
     val requiredStages = remember(details.items) { requiredStagesForItems(details.items) }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(ShakifyRadius.card),
-        colors = CardDefaults.cardColors(containerColor = ShakifyColors.Surface),
-        border = BorderStroke(1.dp, ShakifyColors.Border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
+    ShakifyCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(ShakifySpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                .padding(ShakifyDimensions.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -390,18 +357,18 @@ private fun TodayOrderCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = details.customer.name,
-                        style = ShakifyTextStyles.cardTitle,
-                        color = ShakifyColors.TextPrimary
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextCharcoal
                     )
                     Text(
                         text = "Pukul $timeLabel",
-                        style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-                        color = ShakifyColors.TextSecondary
+                        style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                        color = TextSecondary
                     )
                 }
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2),
-                    verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space1)
+                    horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm),
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
                 ) {
                     if (tx.orderType == OrderType.TAKE_AWAY) {
                         StatusChip(type = StatusChipType.BUNGKUS)
@@ -414,41 +381,44 @@ private fun TodayOrderCard(
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space1)) {
+            Column(verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)) {
                 details.items.forEach { item ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Top
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = ShakifyDimensions.spaceSm)
+                        ) {
                             Text(
                                 text = "${item.qty}x ${item.productNameSnapshot}",
-                                style = ShakifyTextStyles.body.copy(fontFeatureSettings = "tnum"),
-                                color = ShakifyColors.TextPrimary
+                                style = MaterialTheme.typography.bodyLarge.tabularNumbers(),
+                                color = TextCharcoal
                             )
                             if (item.variantNote.isNotBlank()) {
                                 Text(
                                     text = item.variantNote,
-                                    style = ShakifyTextStyles.supporting,
-                                    color = ShakifyColors.TextSecondary
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextSecondary
                                 )
                             }
                         }
                         RupiahText(
                             amount = item.unitPrice * item.qty,
-                            style = ShakifyTextStyles.supporting.copy(fontWeight = FontWeight.SemiBold),
-                            color = ShakifyColors.TextSecondary
+                            style = MaterialTheme.typography.titleSmall,
+                            color = TextSecondary
                         )
                     }
                 }
             }
 
-            // Serving progress section
             if (tx.orderType == OrderType.DINE_IN) {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2),
-                    verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
+                    horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm),
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
                 ) {
                     if (requiredStages.contains(ServingStage.ALOE)) {
                         StageCheckbox(
@@ -474,7 +444,7 @@ private fun TodayOrderCard(
                 }
             } else if (tx.orderType == OrderType.TAKE_AWAY && !tx.isServingDone) {
                 ShakifyButton(
-                    text = "Selesai Disiapkan",
+                    text = "Selesai",
                     onClick = onMarkTakeAwayDone,
                     leadingIcon = Icons.Rounded.Check,
                     variant = ShakifyButtonVariant.PRIMARY,
@@ -482,7 +452,7 @@ private fun TodayOrderCard(
                 )
             }
 
-            HorizontalDivider(color = ShakifyColors.Border)
+            HorizontalDivider(thickness = ShakifyDimensions.borderWidth, color = BorderSubtle)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -492,20 +462,19 @@ private fun TodayOrderCard(
                 Column {
                     Text(
                         text = "Total",
-                        style = ShakifyTextStyles.supporting,
-                        color = ShakifyColors.TextSecondary
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
                     )
                     RupiahText(
                         amount = tx.totalAmount,
-                        style = ShakifyTextStyles.nominal,
-                        color = ShakifyColors.TextPrimary
+                        style = MaterialTheme.typography.titleLarge
                     )
                 }
                 if (tx.paymentStatus != PaymentStatus.PAID) {
                     ShakifyButton(
-                        text = "Catat Bayar",
+                        text = "Bayar",
                         onClick = onClickSettle,
-                        leadingIcon = Icons.Rounded.Payments,
+                        leadingIcon = Icons.Outlined.Payments,
                         variant = ShakifyButtonVariant.SECONDARY
                     )
                 }
@@ -521,57 +490,48 @@ private fun QuickSettleDialog(
     onSelectMethod: (PaymentMethod) -> Unit
 ) {
     val remaining = (details.transaction.totalAmount - details.transaction.paidAmount).coerceAtLeast(0L)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = ShakifyColors.Surface,
-        title = {
-            Text(
-                text = "Lunasi Tagihan ${details.customer.name}",
-                style = ShakifyTextStyles.sectionTitle,
-                color = ShakifyColors.TextPrimary
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)) {
-                Text(
-                    text = "Pilih metode pembayaran untuk pelunasan sebesar:",
-                    style = ShakifyTextStyles.body,
-                    color = ShakifyColors.TextSecondary
-                )
-                RupiahText(
-                    amount = remaining,
-                    style = ShakifyTextStyles.nominal,
-                    color = ShakifyColors.PrimaryStrong
-                )
-                Spacer(modifier = Modifier.height(ShakifySpacing.space2))
-                ShakifyButton(
-                    text = "Bayar Tunai",
-                    onClick = { onSelectMethod(PaymentMethod.CASH) },
-                    leadingIcon = Icons.Rounded.Payments,
-                    variant = ShakifyButtonVariant.PRIMARY,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                ShakifyButton(
-                    text = "Bayar Transfer",
-                    onClick = { onSelectMethod(PaymentMethod.TRANSFER) },
-                    leadingIcon = Icons.Rounded.Check,
-                    variant = ShakifyButtonVariant.SECONDARY,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
+    ShakifyDialog(
+        title = "Lunasi Tagihan ${details.customer.name}",
+        onDismiss = onDismiss,
+        actions = {
             ShakifyButton(
                 text = "Batal",
                 onClick = onDismiss,
-                variant = ShakifyButtonVariant.SECONDARY
+                variant = ShakifyButtonVariant.SECONDARY,
+                modifier = Modifier.fillMaxWidth()
             )
         }
-    )
+    ) {
+        Text(
+            text = "Pilih metode pembayaran untuk pelunasan sebesar:",
+            style = MaterialTheme.typography.bodyLarge,
+            color = TextSecondary
+        )
+        RupiahText(
+            amount = remaining,
+            style = MaterialTheme.typography.headlineSmall,
+            color = PrimaryGreen
+        )
+        Spacer(modifier = Modifier.height(ShakifyDimensions.spaceSm))
+        ShakifyButton(
+            text = "Uang Tunai",
+            onClick = { onSelectMethod(PaymentMethod.CASH) },
+            leadingIcon = Icons.Outlined.Payments,
+            variant = ShakifyButtonVariant.PRIMARY,
+            modifier = Modifier.fillMaxWidth()
+        )
+        ShakifyButton(
+            text = "Transfer",
+            onClick = { onSelectMethod(PaymentMethod.TRANSFER) },
+            leadingIcon = Icons.Rounded.Check,
+            variant = ShakifyButtonVariant.SECONDARY,
+            isCta = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
 }
 
-@Preview(showBackground = true, widthDp = 360, fontScale = 1.3f)
+@Preview(showBackground = true, widthDp = 320, fontScale = 1.3f)
 @Composable
 private fun TodayScreenPreview() {
     val sampleCustomer = CustomerEntity(id = 1L, name = "Ibu Sari")
@@ -596,12 +556,10 @@ private fun TodayScreenPreview() {
             productNameSnapshot = "Paket Harian Lengkap",
             qty = 1,
             unitPrice = 45000L,
-            variantNote = "Es, Rasa: Dutch Chocolate"
+            variantNote = "Shake: Dingin (Pakai Es Batu), Rasa: Dutch Chocolate"
         )
     )
-    val sampleQueue = listOf(
-        TransactionWithDetails(sampleTx, sampleCustomer, sampleItems)
-    )
+    val sampleQueue = listOf(TransactionWithDetails(sampleTx, sampleCustomer, sampleItems))
     ShakifyTheme {
         TodayScreen(
             state = UiState.Success(
@@ -621,12 +579,10 @@ private fun TodayScreenPreview() {
                 )
             ),
             onRetry = {},
+            onOpenNewOrder = {},
             onToggleStage = { _, _, _ -> },
             onMarkTakeAwayDone = {},
-            onSettleTransaction = { _, _ -> },
-            onCreateQuickCustomer = { _, _, _, _, _ -> },
-            onUpdateProductDefaultPrice = { _, _ -> },
-            onSubmitOrder = { _, _, _, _, _, _ -> }
+            onSettleTransaction = { _, _ -> }
         )
     }
 }
