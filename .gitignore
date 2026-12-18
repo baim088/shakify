@@ -24,6 +24,7 @@ local.properties
 *.dex
 *.class
 *.hprof
+app/release/
 
 # Signing Keys & Secrets (Wajib di-ignore biar tidak bocor ke GitHub)
 *.jks
