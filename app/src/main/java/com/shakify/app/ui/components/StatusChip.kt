@@ -7,12 +7,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.ShoppingBag
-import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,10 +24,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.shakify.app.ui.theme.ShakifyColors
-import com.shakify.app.ui.theme.ShakifyRadius
-import com.shakify.app.ui.theme.ShakifySpacing
-import com.shakify.app.ui.theme.ShakifyTextStyles
+import com.shakify.app.ui.theme.DebtBackground
+import com.shakify.app.ui.theme.DebtForeground
+import com.shakify.app.ui.theme.LowStockBackground
+import com.shakify.app.ui.theme.LowStockForeground
+import com.shakify.app.ui.theme.NeutralBackground
+import com.shakify.app.ui.theme.NeutralForeground
+import com.shakify.app.ui.theme.PaidBackground
+import com.shakify.app.ui.theme.PaidForeground
+import com.shakify.app.ui.theme.ShakifyDimensions
+import com.shakify.app.ui.theme.tabularNumbers
 
 enum class StatusChipType(
     val defaultLabel: String,
@@ -36,39 +43,39 @@ enum class StatusChipType(
 ) {
     LUNAS(
         defaultLabel = "Lunas",
-        containerColor = ShakifyColors.SuccessSoft,
-        contentColor = ShakifyColors.Success,
-        icon = Icons.Rounded.CheckCircle
+        containerColor = PaidBackground,
+        contentColor = PaidForeground,
+        icon = Icons.Outlined.CheckCircle
     ),
     KASBON(
         defaultLabel = "Kasbon",
-        containerColor = ShakifyColors.ErrorSoft,
-        contentColor = ShakifyColors.Error,
-        icon = Icons.Rounded.Schedule
+        containerColor = DebtBackground,
+        contentColor = DebtForeground,
+        icon = Icons.Outlined.Schedule
     ),
     CICIL(
-        defaultLabel = "Cicil",
-        containerColor = ShakifyColors.ErrorSoft,
-        contentColor = ShakifyColors.Error,
-        icon = Icons.Rounded.Schedule
+        defaultLabel = "Bayar Sebagian",
+        containerColor = DebtBackground,
+        contentColor = DebtForeground,
+        icon = Icons.Outlined.Schedule
     ),
     STOK_MENIPIS(
         defaultLabel = "Stok Menipis",
-        containerColor = ShakifyColors.WarningSoft,
-        contentColor = ShakifyColors.Warning,
-        icon = Icons.Rounded.WarningAmber
+        containerColor = LowStockBackground,
+        contentColor = LowStockForeground,
+        icon = Icons.Outlined.WarningAmber
     ),
     SEGEL_KOSONG(
         defaultLabel = "Segel 0",
-        containerColor = ShakifyColors.WarningSoft,
-        contentColor = ShakifyColors.Warning,
-        icon = Icons.Rounded.Inventory2
+        containerColor = DebtBackground,
+        contentColor = DebtForeground,
+        icon = Icons.Outlined.Inventory2
     ),
     BUNGKUS(
         defaultLabel = "Bungkus",
-        containerColor = ShakifyColors.PrimarySoft,
-        contentColor = ShakifyColors.PrimaryStrong,
-        icon = Icons.Rounded.ShoppingBag
+        containerColor = NeutralBackground,
+        contentColor = NeutralForeground,
+        icon = Icons.Outlined.ShoppingBag
     )
 }
 
@@ -80,14 +87,14 @@ fun StatusChip(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(ShakifyRadius.pill))
+            .clip(RoundedCornerShape(ShakifyDimensions.radiusChip))
             .background(type.containerColor)
-            .padding(horizontal = ShakifySpacing.space3, vertical = ShakifySpacing.space1 + 2.dp)
+            .padding(horizontal = ShakifyDimensions.spaceSm, vertical = ShakifyDimensions.spaceXs)
             .semantics(mergeDescendants = true) {
                 contentDescription = "Status: $label"
             },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space1)
+        horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
     ) {
         Icon(
             imageVector = type.icon,
@@ -98,7 +105,7 @@ fun StatusChip(
         Text(
             text = label,
             color = type.contentColor,
-            style = ShakifyTextStyles.supporting
+            style = MaterialTheme.typography.labelMedium.tabularNumbers()
         )
     }
 }
