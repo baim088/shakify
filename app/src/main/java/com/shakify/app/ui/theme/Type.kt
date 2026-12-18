@@ -2,72 +2,42 @@ package com.shakify.app.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.shakify.app.R
 
-// Offline-first fallback to system SansSerif until Poppins/Inter .ttf files are added to res/font.
-val ShakifyHeadingFont = FontFamily.SansSerif
-val ShakifyBodyFont = FontFamily.SansSerif
+val InterFontFamily = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold)
+)
 
-object ShakifyTextStyles {
-    val pageTitle = TextStyle(
-        fontFamily = ShakifyHeadingFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 24.sp,
-        lineHeight = 31.sp
-    )
-    val sectionTitle = TextStyle(
-        fontFamily = ShakifyHeadingFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp,
-        lineHeight = 25.sp
-    )
-    val cardTitle = TextStyle(
-        fontFamily = ShakifyBodyFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 22.sp
-    )
-    val nominal = TextStyle(
-        fontFamily = ShakifyBodyFont,
-        fontWeight = FontWeight.Bold,
-        fontSize = 20.sp,
-        lineHeight = 26.sp,
-        fontFeatureSettings = "tnum"
-    )
-    val body = TextStyle(
-        fontFamily = ShakifyBodyFont,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp
-    )
-    val supporting = TextStyle(
-        fontFamily = ShakifyBodyFont,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
-    )
-    val button = TextStyle(
-        fontFamily = ShakifyBodyFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 15.sp,
-        lineHeight = 20.sp
-    )
-    val navLabel = TextStyle(
-        fontFamily = ShakifyBodyFont,
-        fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
-        lineHeight = 16.sp
-    )
-}
+private fun type(size: Int, line: Int, weight: FontWeight) = TextStyle(
+    fontFamily = InterFontFamily,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    fontWeight = weight
+)
+
+fun TextStyle.tabularNumbers(): TextStyle = copy(fontFeatureSettings = "tnum")
 
 val ShakifyTypography = Typography(
-    headlineMedium = ShakifyTextStyles.pageTitle,
-    titleLarge = ShakifyTextStyles.sectionTitle,
-    titleMedium = ShakifyTextStyles.cardTitle,
-    bodyLarge = ShakifyTextStyles.body,
-    bodyMedium = ShakifyTextStyles.supporting,
-    labelLarge = ShakifyTextStyles.button,
-    labelMedium = ShakifyTextStyles.navLabel
+    displayLarge = type(32, 40, FontWeight.SemiBold),
+    displayMedium = type(30, 38, FontWeight.SemiBold),
+    displaySmall = type(28, 36, FontWeight.SemiBold),
+    headlineLarge = type(28, 36, FontWeight.SemiBold),
+    headlineMedium = type(24, 32, FontWeight.SemiBold),
+    headlineSmall = type(22, 30, FontWeight.SemiBold),
+    titleLarge = type(20, 28, FontWeight.SemiBold),
+    titleMedium = type(18, 26, FontWeight.SemiBold),
+    titleSmall = type(16, 24, FontWeight.Medium),
+    bodyLarge = type(16, 24, FontWeight.Normal),
+    bodyMedium = type(14, 22, FontWeight.Normal),
+    bodySmall = type(12, 18, FontWeight.Normal),
+    labelLarge = type(16, 24, FontWeight.SemiBold),
+    labelMedium = type(14, 20, FontWeight.Medium),
+    labelSmall = type(12, 18, FontWeight.Medium)
 )
