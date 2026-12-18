@@ -20,13 +20,29 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 enum class RecapPeriod(val label: String) {
     TODAY("Hari Ini"),
+    LAST_7_DAYS("7 Hari"),
     THIS_MONTH("Bulan Ini")
 }
+
+data class DailySalesPoint(
+    val dateLabel: String,
+    val revenue: Long,
+    val transactionCount: Int
+)
+
+data class TopSellerItem(
+    val name: String,
+    val qty: Int,
+    val revenue: Long
+)
 
 data class RecapUiContent(
     val period: RecapPeriod,
@@ -43,7 +59,10 @@ data class RecapUiContent(
     val lowStockItems: List<InventoryItemEntity>,
     val activeProductCount: Int,
     val totalProductCount: Int,
-    val totalInventoryCount: Int
+    val totalInventoryCount: Int,
+    val dailyTrend: List<DailySalesPoint> = emptyList(),
+    val topSellers: List<TopSellerItem> = emptyList(),
+    val topShakeFlavors: List<TopSellerItem> = emptyList()
 )
 
 class RecapViewModel(
@@ -66,6 +85,11 @@ class RecapViewModel(
                 val end = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1L
                 start to end
             }
+            RecapPeriod.LAST_7_DAYS -> {
+                val start = today.minusDays(6).atStartOfDay(zone).toInstant().toEpochMilli()
+                val end = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1L
+                start to end
+            }
             RecapPeriod.THIS_MONTH -> {
                 val firstDay = today.withDayOfMonth(1)
                 val start = firstDay.atStartOfDay(zone).toInstant().toEpochMilli()
@@ -76,10 +100,13 @@ class RecapViewModel(
     }
 
     private fun periodLabel(period: RecapPeriod): String {
-        val today = LocalDate.now(ZoneId.systemDefault())
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
+        val fmt = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale("id", "ID"))
         return when (period) {
-            RecapPeriod.TODAY -> "Tutup buku hari ini (${today.dayOfMonth}/${today.monthValue}/${today.year})"
-            RecapPeriod.THIS_MONTH -> "Rekap bulan ${today.monthValue}/${today.year}"
+            RecapPeriod.TODAY -> "Tutup buku hari ini (${today.format(fmt)})"
+            RecapPeriod.LAST_7_DAYS -> "Laporan 7 hari terakhir (${today.minusDays(6).format(fmt)} - ${today.format(fmt)})"
+            RecapPeriod.THIS_MONTH -> "Laporan bulan ${today.monthValue}/${today.year}"
         }
     }
 
@@ -125,6 +152,9 @@ class RecapViewModel(
         var cupsSold = 0
         var servingRevenue = 0L
         var retailRevenue = 0L
+        val sellerAccumulator = linkedMapOf<String, Pair<Int, Long>>()
+        val flavorAccumulator = linkedMapOf<String, Pair<Int, Long>>()
+
         for (details in transactions) {
             for (item in details.items) {
                 val category = item.productId?.let { productCategoryById[it] }
@@ -144,8 +174,69 @@ class RecapViewModel(
                         servingRevenue += lineTotal
                     }
                 }
+
+                if (item.qty > 0) {
+                    val prev = sellerAccumulator[item.productNameSnapshot] ?: (0 to 0L)
+                    sellerAccumulator[item.productNameSnapshot] = (prev.first + item.qty) to (prev.second + lineTotal)
+
+                    extractShakeFlavorName(item.variantNote)?.let { flavor ->
+                        val prevFlavor = flavorAccumulator[flavor] ?: (0 to 0L)
+                        flavorAccumulator[flavor] = (prevFlavor.first + item.qty) to (prevFlavor.second + lineTotal)
+                    }
+                }
             }
         }
+
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
+        val dayFmt = DateTimeFormatter.ofPattern("dd/MM", Locale("id", "ID"))
+
+        val dailyTrend: List<DailySalesPoint> = when (period) {
+            RecapPeriod.TODAY -> emptyList()
+            RecapPeriod.LAST_7_DAYS -> {
+                val byDate = transactions.groupBy {
+                    Instant.ofEpochMilli(it.transaction.date).atZone(zone).toLocalDate()
+                }
+                (6L downTo 0L).map { daysAgo ->
+                    val d = today.minusDays(daysAgo)
+                    val list = byDate[d].orEmpty()
+                    DailySalesPoint(
+                        dateLabel = d.format(dayFmt),
+                        revenue = list.sumOf { it.transaction.totalAmount },
+                        transactionCount = list.size
+                    )
+                }
+            }
+            RecapPeriod.THIS_MONTH -> {
+                val byWeek = transactions.groupBy {
+                    val d = Instant.ofEpochMilli(it.transaction.date).atZone(zone).toLocalDate()
+                    ((d.dayOfMonth - 1) / 7) + 1
+                }
+                val currentWeekCount = ((today.dayOfMonth - 1) / 7) + 1
+                (1..currentWeekCount).map { weekIdx ->
+                    val list = byWeek[weekIdx].orEmpty()
+                    DailySalesPoint(
+                        dateLabel = "Mg $weekIdx",
+                        revenue = list.sumOf { it.transaction.totalAmount },
+                        transactionCount = list.size
+                    )
+                }
+            }
+        }
+
+        val topSellers = sellerAccumulator.entries
+            .map { (name, totals) ->
+                TopSellerItem(name = name, qty = totals.first, revenue = totals.second)
+            }
+            .sortedWith(compareByDescending<TopSellerItem> { it.qty }.thenByDescending { it.revenue })
+            .take(5)
+
+        val topShakeFlavors = flavorAccumulator.entries
+            .map { (name, totals) ->
+                TopSellerItem(name = name, qty = totals.first, revenue = totals.second)
+            }
+            .sortedWith(compareByDescending<TopSellerItem> { it.qty }.thenByDescending { it.revenue })
+            .take(5)
 
         val lowStockItems = inventory.filter { it.isActive && it.sealedQty <= it.lowStockThreshold }
 
@@ -165,7 +256,10 @@ class RecapViewModel(
                 lowStockItems = lowStockItems,
                 activeProductCount = products.count { it.isActive },
                 totalProductCount = products.size,
-                totalInventoryCount = inventory.size
+                totalInventoryCount = inventory.size,
+                dailyTrend = dailyTrend,
+                topSellers = topSellers,
+                topShakeFlavors = topShakeFlavors
             )
         ) as UiState<RecapUiContent>
     }
@@ -190,4 +284,15 @@ class RecapViewModel(
             ) as T
         }
     }
+}
+
+private fun extractShakeFlavorName(variantNote: String): String? {
+    if (variantNote.isBlank()) return null
+    val marker = "Rasa:"
+    val idx = variantNote.indexOf(marker)
+    if (idx < 0) return null
+    val after = variantNote.substring(idx + marker.length)
+    val endIdx = after.indexOf(',')
+    val flavor = (if (endIdx >= 0) after.substring(0, endIdx) else after).trim()
+    return flavor.ifEmpty { null }
 }

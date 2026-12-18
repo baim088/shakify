@@ -43,6 +43,7 @@ import com.shakify.app.ui.screens.ProductCatalogScreen
 import com.shakify.app.ui.screens.ProductCatalogViewModel
 import com.shakify.app.ui.screens.RecapScreen
 import com.shakify.app.ui.screens.RecapViewModel
+import com.shakify.app.ui.screens.SettingsScreen
 import com.shakify.app.ui.screens.SplashScreen
 import com.shakify.app.ui.screens.TodayScreen
 import com.shakify.app.ui.screens.TodayViewModel
@@ -51,11 +52,12 @@ import com.shakify.app.ui.screens.UnpaidViewModel
 import com.shakify.app.ui.theme.AppBackground
 import kotlinx.coroutines.delay
 
-private const val NEW_ORDER_ROUTE = "hari_ini/order_baru"
+private const val NEW_ORDER_ROUTE = "beranda/order_baru"
 private const val CUSTOMER_DETAIL_ROUTE = "pelanggan/{customerId}"
-private const val REKAP_INVENTORY_ROUTE = "rekap/stok"
-private const val REKAP_CATALOG_ROUTE = "rekap/katalog"
-private const val REKAP_BACKUP_ROUTE = "rekap/backup"
+private const val SETTINGS_ROUTE = "pengaturan"
+private const val SETTINGS_INVENTORY_ROUTE = "pengaturan/stok"
+private const val SETTINGS_CATALOG_ROUTE = "pengaturan/katalog"
+private const val SETTINGS_BACKUP_ROUTE = "pengaturan/backup"
 
 @Composable
 fun ShakifyRoot(
@@ -103,6 +105,20 @@ fun ShakifyRoot(
     val catalogFilter by catalogViewModel.selectedFilter.collectAsStateWithLifecycle()
     val backupState by backupViewModel.operationState.collectAsStateWithLifecycle()
 
+    fun navigateToTab(tab: ShakifyTab) {
+        if (currentRoute?.startsWith("${tab.route}/") == true) {
+            navController.popBackStack(tab.route, inclusive = false)
+        } else {
+            navController.navigate(tab.route) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
+
     var showSplash by rememberSaveable { mutableStateOf(true) }
     LaunchedEffect(showSplash) {
         if (showSplash) {
@@ -111,36 +127,28 @@ fun ShakifyRoot(
         }
     }
 
+    val hideBottomBar = currentRoute == NEW_ORDER_ROUTE ||
+        currentRoute == SETTINGS_ROUTE ||
+        currentRoute?.startsWith("$SETTINGS_ROUTE/") == true
+
     Box(modifier = modifier.fillMaxSize()) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = AppBackground,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
-                if (currentRoute != NEW_ORDER_ROUTE) {
+                if (!hideBottomBar) {
                     ShakifyBottomBar(
                         currentRoute = currentRoute,
                         unpaidCustomerCount = unpaidCount,
-                        onSelectTab = { tab ->
-                            if (currentRoute?.startsWith("${tab.route}/") == true) {
-                                navController.popBackStack(tab.route, inclusive = false)
-                            } else {
-                                navController.navigate(tab.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            }
-                        }
+                        onSelectTab = ::navigateToTab
                     )
                 }
             }
         ) { innerPadding ->
             NavHost(
                 navController = navController,
-                startDestination = ShakifyTab.HARI_INI.route,
+                startDestination = ShakifyTab.BERANDA.route,
                 enterTransition = { EnterTransition.None },
                 exitTransition = { ExitTransition.None },
                 popEnterTransition = { EnterTransition.None },
@@ -149,11 +157,14 @@ fun ShakifyRoot(
                     .padding(innerPadding)
                     .consumeWindowInsets(innerPadding)
             ) {
-                composable(ShakifyTab.HARI_INI.route) {
+                composable(ShakifyTab.BERANDA.route) {
                     TodayScreen(
                         state = todayState,
                         onRetry = todayViewModel::retry,
                         onOpenNewOrder = { navController.navigate(NEW_ORDER_ROUTE) },
+                        onOpenSettings = { navController.navigate(SETTINGS_ROUTE) },
+                        onOpenUnpaid = { navigateToTab(ShakifyTab.BELUM_BAYAR) },
+                        onOpenInventory = { navController.navigate(SETTINGS_INVENTORY_ROUTE) },
                         onToggleStage = todayViewModel::toggleServingStage,
                         onMarkTakeAwayDone = todayViewModel::markTakeAwayDone,
                         onSettleTransaction = todayViewModel::settleTransactionToday
@@ -224,15 +235,26 @@ fun ShakifyRoot(
                         selectedPeriod = recapPeriod,
                         onSelectPeriod = recapViewModel::selectPeriod,
                         onRetry = recapViewModel::retry,
-                        onOpenInventory = { navController.navigate(REKAP_INVENTORY_ROUTE) },
-                        onOpenCatalog = { navController.navigate(REKAP_CATALOG_ROUTE) },
+                        onOpenInventory = { navController.navigate(SETTINGS_INVENTORY_ROUTE) }
+                    )
+                }
+                composable(SETTINGS_ROUTE) {
+                    val recapContent = (recapState as? UiState.Success)?.data
+                    SettingsScreen(
+                        lowStockCount = recapContent?.lowStockItems?.size ?: 0,
+                        totalInventoryCount = recapContent?.totalInventoryCount ?: 0,
+                        activeProductCount = recapContent?.activeProductCount ?: 0,
+                        totalProductCount = recapContent?.totalProductCount ?: 0,
+                        onBack = { navController.popBackStack() },
+                        onOpenInventory = { navController.navigate(SETTINGS_INVENTORY_ROUTE) },
+                        onOpenCatalog = { navController.navigate(SETTINGS_CATALOG_ROUTE) },
                         onOpenBackup = {
                             backupViewModel.clearMessage()
-                            navController.navigate(REKAP_BACKUP_ROUTE)
+                            navController.navigate(SETTINGS_BACKUP_ROUTE)
                         }
                     )
                 }
-                composable(REKAP_INVENTORY_ROUTE) {
+                composable(SETTINGS_INVENTORY_ROUTE) {
                     InventoryScreen(
                         state = inventoryState,
                         searchQuery = inventorySearchQuery,
@@ -244,7 +266,7 @@ fun ShakifyRoot(
                         onReduceStock = inventoryViewModel::reduceStockManual
                     )
                 }
-                composable(REKAP_CATALOG_ROUTE) {
+                composable(SETTINGS_CATALOG_ROUTE) {
                     ProductCatalogScreen(
                         state = catalogState,
                         searchQuery = catalogSearchQuery,
@@ -257,7 +279,7 @@ fun ShakifyRoot(
                         onToggleActive = catalogViewModel::toggleActive
                     )
                 }
-                composable(REKAP_BACKUP_ROUTE) {
+                composable(SETTINGS_BACKUP_ROUTE) {
                     BackupScreen(
                         operationState = backupState,
                         onExportBackup = backupViewModel::exportBackup,

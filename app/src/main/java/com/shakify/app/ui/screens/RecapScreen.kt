@@ -1,6 +1,7 @@
 package com.shakify.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,13 +20,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.RestaurantMenu
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,9 +30,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.shakify.app.data.local.entity.InventoryItemEntity
@@ -44,12 +45,15 @@ import com.shakify.app.ui.UiState
 import com.shakify.app.ui.components.EmptyStateView
 import com.shakify.app.ui.components.ErrorStateView
 import com.shakify.app.ui.components.LoadingStateView
+import com.shakify.app.ui.components.ProductThumbnail
 import com.shakify.app.ui.components.RupiahText
 import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
 import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
+import com.shakify.app.ui.components.formatRupiah
+import com.shakify.app.ui.components.resolveProductImageRes
 import com.shakify.app.ui.theme.AppBackground
 import com.shakify.app.ui.theme.BorderControl
 import com.shakify.app.ui.theme.BorderSubtle
@@ -58,7 +62,6 @@ import com.shakify.app.ui.theme.DebtForeground
 import com.shakify.app.ui.theme.LowStockBackground
 import com.shakify.app.ui.theme.LowStockForeground
 import com.shakify.app.ui.theme.OnPrimaryContainer
-import com.shakify.app.ui.theme.PaidBackground
 import com.shakify.app.ui.theme.PaidForeground
 import com.shakify.app.ui.theme.PrimaryContainer
 import com.shakify.app.ui.theme.PrimaryGreen
@@ -77,8 +80,6 @@ fun RecapScreen(
     onSelectPeriod: (RecapPeriod) -> Unit,
     onRetry: () -> Unit,
     onOpenInventory: () -> Unit,
-    onOpenCatalog: () -> Unit,
-    onOpenBackup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -94,9 +95,9 @@ fun RecapScreen(
                         .fillMaxSize()
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    RecapHeader(subtitle = "Tutup buku harian, stok kaleng, dan menu")
+                    RecapHeader(subtitle = "Laporan tutup buku dan tren penjualan")
                     Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
-                    LoadingStateView(message = "Memuat rekap keuangan...")
+                    LoadingStateView(message = "Memuat laporan rekap...")
                 }
             }
 
@@ -106,7 +107,7 @@ fun RecapScreen(
                         .fillMaxSize()
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    RecapHeader(subtitle = "Tutup buku harian, stok kaleng, dan menu")
+                    RecapHeader(subtitle = "Laporan tutup buku dan tren penjualan")
                     Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     ErrorStateView(message = state.message, onRetry = onRetry)
                 }
@@ -144,7 +145,7 @@ fun RecapScreen(
                             EmptyStateView(
                                 icon = Icons.Outlined.BarChart,
                                 title = "Belum ada transaksi ${content.period.label.lowercase()}",
-                                description = "Ringkasan uang tunai laci, transfer masuk, pelunasan kasbon, dan porsi terjual akan tampil otomatis setelah ada transaksi."
+                                description = "Ringkasan uang tunai laci, transfer masuk, tren penjualan, dan menu terlaris akan tampil otomatis setelah ada transaksi."
                             )
                         }
                     } else {
@@ -154,6 +155,39 @@ fun RecapScreen(
 
                         item(key = "sales_breakdown") {
                             SalesBreakdownCard(content = content)
+                        }
+
+                        if (content.dailyTrend.any { it.revenue > 0L || it.transactionCount > 0 }) {
+                            item(key = "sales_trend") {
+                                SalesTrendCard(
+                                    title = if (content.period == RecapPeriod.LAST_7_DAYS) {
+                                        "Tren Penjualan 7 Hari"
+                                    } else {
+                                        "Tren Mingguan Bulan Ini"
+                                    },
+                                    points = content.dailyTrend
+                                )
+                            }
+                        }
+
+                        if (content.topSellers.isNotEmpty()) {
+                            item(key = "top_sellers") {
+                                TopSellersCard(
+                                    title = "Menu & Produk Terlaris",
+                                    items = content.topSellers,
+                                    unitLabel = "x"
+                                )
+                            }
+                        }
+
+                        if (content.topShakeFlavors.isNotEmpty()) {
+                            item(key = "top_flavors") {
+                                TopSellersCard(
+                                    title = "Rasa Shake Terlaris",
+                                    items = content.topShakeFlavors,
+                                    unitLabel = " gelas"
+                                )
+                            }
                         }
                     }
 
@@ -170,52 +204,6 @@ fun RecapScreen(
                                 onOpenInventory = onOpenInventory
                             )
                         }
-                    }
-
-                    item(key = "menu_header") {
-                        Text(
-                            text = "Pengaturan & Operasional",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = TextCharcoal,
-                            modifier = Modifier.padding(top = ShakifyDimensions.spaceSm)
-                        )
-                    }
-
-                    item(key = "menu_inventory") {
-                        RecapActionRowCard(
-                            icon = Icons.Outlined.Inventory2,
-                            title = "Manajemen Stok Kaleng",
-                            subtitle = if (content.lowStockItems.isNotEmpty()) {
-                                "${content.lowStockItems.size} item stok menipis dari ${content.totalInventoryCount} kaleng"
-                            } else {
-                                "${content.totalInventoryCount} item kaleng segel terpantau 1:1"
-                            },
-                            iconTint = LowStockForeground,
-                            iconBackground = LowStockBackground,
-                            onClick = onOpenInventory
-                        )
-                    }
-
-                    item(key = "menu_catalog") {
-                        RecapActionRowCard(
-                            icon = Icons.Outlined.RestaurantMenu,
-                            title = "Master Menu & Harga",
-                            subtitle = "${content.activeProductCount} dari ${content.totalProductCount} varian aktif di kasir",
-                            iconTint = PrimaryGreen,
-                            iconBackground = PrimaryContainer,
-                            onClick = onOpenCatalog
-                        )
-                    }
-
-                    item(key = "menu_backup") {
-                        RecapActionRowCard(
-                            icon = Icons.Outlined.Backup,
-                            title = "Backup & Restore",
-                            subtitle = "Ekspor atau pulihkan database lokal (.db)",
-                            iconTint = PaidForeground,
-                            iconBackground = PaidBackground,
-                            onClick = onOpenBackup
-                        )
                     }
                 }
             }
@@ -267,14 +255,15 @@ private fun RecapPeriodPill(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.padding(
-                horizontal = ShakifyDimensions.spaceMd,
+                horizontal = ShakifyDimensions.spaceSm,
                 vertical = ShakifyDimensions.spaceSm
             )
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = if (selected) OnPrimaryContainer else TextCharcoal
+                style = MaterialTheme.typography.labelMedium,
+                color = if (selected) OnPrimaryContainer else TextCharcoal,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -401,6 +390,175 @@ private fun SalesBreakdownCard(content: RecapUiContent) {
                 amount = content.retailRevenue,
                 amountColor = TextCharcoal
             )
+        }
+    }
+}
+
+@Composable
+private fun SalesTrendCard(
+    title: String,
+    points: List<DailySalesPoint>
+) {
+    val maxRevenue = points.maxOfOrNull { it.revenue }?.coerceAtLeast(1L) ?: 1L
+    val peakPoint = points.maxByOrNull { it.revenue }
+    val summaryDescription = points.joinToString(", ") {
+        "${it.dateLabel}: ${formatRupiah(it.revenue)} (${it.transactionCount} transaksi)"
+    }
+
+    ShakifyCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(ShakifyDimensions.cardPadding)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = "$title. $summaryDescription"
+                },
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextCharcoal,
+                    modifier = Modifier.weight(1f)
+                )
+                peakPoint?.let {
+                    RupiahText(
+                        amount = it.revenue,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = PrimaryGreen
+                    )
+                }
+            }
+
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(128.dp)
+            ) {
+                val count = points.size.coerceAtLeast(1)
+                val slotWidth = size.width / count
+                val barWidth = (slotWidth * 0.56f).coerceAtMost(36.dp.toPx())
+                val baselineY = size.height
+                val usableHeight = (size.height - 8.dp.toPx()).coerceAtLeast(1f)
+
+                drawLine(
+                    color = BorderSubtle,
+                    start = Offset(0f, baselineY),
+                    end = Offset(size.width, baselineY),
+                    strokeWidth = 1.dp.toPx()
+                )
+
+                points.forEachIndexed { index, point ->
+                    val left = index * slotWidth + (slotWidth - barWidth) / 2f
+                    // Track behind each bar for easy visual comparison on light surfaces.
+                    drawRoundRect(
+                        color = SurfaceVariant,
+                        topLeft = Offset(left, 4.dp.toPx()),
+                        size = Size(barWidth, usableHeight),
+                        cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                    )
+                    if (point.revenue > 0L) {
+                        val ratio = point.revenue.toFloat() / maxRevenue.toFloat()
+                        val barHeight = (usableHeight * ratio).coerceAtLeast(6.dp.toPx())
+                        drawRoundRect(
+                            color = PrimaryGreen,
+                            topLeft = Offset(left, baselineY - barHeight),
+                            size = Size(barWidth, barHeight),
+                            cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
+            ) {
+                points.forEach { point ->
+                    Text(
+                        text = point.dateLabel,
+                        style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                        color = TextSecondary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopSellersCard(
+    title: String,
+    items: List<TopSellerItem>,
+    unitLabel: String
+) {
+    ShakifyCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(ShakifyDimensions.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = TextCharcoal
+            )
+            items.forEachIndexed { index, item ->
+                if (index > 0) {
+                    HorizontalDivider(thickness = ShakifyDimensions.borderWidth, color = BorderSubtle)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
+                ) {
+                    val hasPhoto = resolveProductImageRes(item.name) != null
+                    if (hasPhoto) {
+                        ProductThumbnail(name = item.name, size = 40.dp)
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(ShakifyDimensions.radiusChip))
+                                .background(PrimaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "${index + 1}",
+                                style = MaterialTheme.typography.labelLarge.tabularNumbers(),
+                                color = OnPrimaryContainer
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = item.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = TextCharcoal
+                        )
+                        Text(
+                            text = "${item.qty}$unitLabel terjual",
+                            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                            color = TextSecondary
+                        )
+                    }
+                    if (item.revenue > 0L) {
+                        RupiahText(
+                            amount = item.revenue,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = PrimaryGreen
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -541,61 +699,6 @@ private fun RecapKeyValueRow(
     }
 }
 
-@Composable
-private fun RecapActionRowCard(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    iconTint: Color,
-    iconBackground: Color,
-    onClick: () -> Unit
-) {
-    ShakifyCard(
-        onClick = onClick,
-        modifier = Modifier.heightIn(min = ShakifyDimensions.touchMin)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(ShakifyDimensions.cardPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(ShakifyDimensions.radiusChip))
-                    .background(iconBackground),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(ShakifyDimensions.iconDefault)
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = TextCharcoal
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
-                    color = TextSecondary
-                )
-            }
-            Icon(
-                imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = "Buka $title",
-                tint = TextSecondary
-            )
-        }
-    }
-}
-
 @Preview(showBackground = true, widthDp = 320, fontScale = 1.3f)
 @Composable
 private fun RecapScreenPreview() {
@@ -603,16 +706,16 @@ private fun RecapScreenPreview() {
         RecapScreen(
             state = UiState.Success(
                 RecapUiContent(
-                    period = RecapPeriod.TODAY,
-                    periodDateLabel = "Tutup buku hari ini (18/12/2026)",
-                    cashReceived = 180000L,
-                    transferReceived = 95000L,
+                    period = RecapPeriod.LAST_7_DAYS,
+                    periodDateLabel = "Laporan 7 hari terakhir (12 Des 2026 - 18 Des 2026)",
+                    cashReceived = 480000L,
+                    transferReceived = 195000L,
                     oldDebtRepaid = 45000L,
                     newDebtInPeriod = 50000L,
                     totalOutstandingDebt = 120000L,
-                    cupsSold = 6,
-                    transactionCount = 7,
-                    servingRevenue = 280000L,
+                    cupsSold = 16,
+                    transactionCount = 17,
+                    servingRevenue = 680000L,
                     retailRevenue = 0L,
                     lowStockItems = listOf(
                         InventoryItemEntity(
@@ -624,15 +727,30 @@ private fun RecapScreenPreview() {
                     ),
                     activeProductCount = 34,
                     totalProductCount = 34,
-                    totalInventoryCount = 15
+                    totalInventoryCount = 15,
+                    dailyTrend = listOf(
+                        DailySalesPoint("12/12", 90000L, 2),
+                        DailySalesPoint("13/12", 135000L, 3),
+                        DailySalesPoint("14/12", 45000L, 1),
+                        DailySalesPoint("15/12", 180000L, 4),
+                        DailySalesPoint("16/12", 90000L, 2),
+                        DailySalesPoint("17/12", 90000L, 2),
+                        DailySalesPoint("18/12", 145000L, 3)
+                    ),
+                    topSellers = listOf(
+                        TopSellerItem("Paket Harian Lengkap", 12, 540000L),
+                        TopSellerItem("Shake Satuan", 4, 140000L)
+                    ),
+                    topShakeFlavors = listOf(
+                        TopSellerItem("Dutch Chocolate", 8, 360000L),
+                        TopSellerItem("Wild Berry", 5, 225000L)
+                    )
                 )
             ),
-            selectedPeriod = RecapPeriod.TODAY,
+            selectedPeriod = RecapPeriod.LAST_7_DAYS,
             onSelectPeriod = {},
             onRetry = {},
-            onOpenInventory = {},
-            onOpenCatalog = {},
-            onOpenBackup = {}
+            onOpenInventory = {}
         )
     }
 }
