@@ -352,8 +352,8 @@ private fun NewOrderFormContent(
                     if (hasShake) {
                         add("Shake: ${selectedShakeIce.noteValue}")
                     }
-                    selectedAloeFlavor?.let { add("Varian Aloe: ${it.name}") }
-                    selectedTeaFlavor?.let { add("Varian Teh: ${it.name}") }
+                    selectedAloeFlavor?.let { add("Varian Aloe: ${formatFlavorDisplayName(it)}") }
+                    selectedTeaFlavor?.let { add("Varian Teh: ${formatFlavorDisplayName(it)}") }
                     selectedShakeFlavor?.let { add("Rasa: ${it.name}") }
                     if (autoPromotedToPaket) {
                         add("Termasuk semua add-on: ${addonProducts.joinToString(", ") { it.name }}")
@@ -753,8 +753,8 @@ private fun NewOrderFormContent(
                                                 style = MaterialTheme.typography.titleSmall,
                                                 color = TextCharcoal
                                             )
-                                            val aloeName = selectedAloeFlavor?.name ?: "Default"
-                                            val teaName = selectedTeaFlavor?.name ?: "Default"
+                                            val aloeName = selectedAloeFlavor?.let(::formatFlavorDisplayName) ?: "Default"
+                                            val teaName = selectedTeaFlavor?.let(::formatFlavorDisplayName) ?: "Default"
                                             Text(
                                                 text = "Aloe: $aloeName | Teh: $teaName",
                                                 style = MaterialTheme.typography.bodyMedium,
@@ -776,6 +776,7 @@ private fun NewOrderFormContent(
                                                 flavors = aloeFlavors,
                                                 selectedFlavor = selectedAloeFlavor,
                                                 inventoryById = inventoryById,
+                                                labelFormatter = ::formatFlavorDisplayName,
                                                 onSelect = { selectedAloeFlavor = it }
                                             )
                                         }
@@ -785,6 +786,7 @@ private fun NewOrderFormContent(
                                                 flavors = teaFlavors,
                                                 selectedFlavor = selectedTeaFlavor,
                                                 inventoryById = inventoryById,
+                                                labelFormatter = ::formatFlavorDisplayName,
                                                 onSelect = { selectedTeaFlavor = it }
                                             )
                                         }
@@ -798,6 +800,7 @@ private fun NewOrderFormContent(
                                     flavors = aloeFlavors,
                                     selectedFlavor = selectedAloeFlavor,
                                     inventoryById = inventoryById,
+                                    labelFormatter = ::formatFlavorDisplayName,
                                     onSelect = { selectedAloeFlavor = if (selectedAloeFlavor?.id == it.id) null else it }
                                 )
                             }
@@ -807,6 +810,7 @@ private fun NewOrderFormContent(
                                     flavors = teaFlavors,
                                     selectedFlavor = selectedTeaFlavor,
                                     inventoryById = inventoryById,
+                                    labelFormatter = ::formatFlavorDisplayName,
                                     onSelect = { selectedTeaFlavor = if (selectedTeaFlavor?.id == it.id) null else it }
                                 )
                             }
@@ -1157,13 +1161,34 @@ private fun DeliveryFeeToggleCard(
     }
 }
 
+private fun formatFlavorDisplayName(product: ProductEntity): String {
+    val raw = product.name.trim()
+    val lower = raw.lowercase()
+    return when (product.subGroup) {
+        "ALOE_FLAVOR" -> when {
+            "original" in lower -> "Aloe Original"
+            "mandarin" in lower -> "Aloe Mandarin"
+            "mango" in lower -> "Aloe Mango"
+            else -> raw.removePrefix("Herbal Aloe Concentrate - ").trim()
+        }
+        "TEA_FLAVOR" -> when {
+            "honey ginger" in lower -> "Teh Honey Ginger"
+            "n.r.g" in lower || "guarana" in lower -> "Teh N.R.G"
+            "pomegranate" in lower -> "Teh Pomegranate"
+            else -> raw.replace(Regex("""\s*\([^)]+\)\s*$"""), "").trim()
+        }
+        else -> raw
+    }
+}
+
 @Composable
 private fun FlavorSwatchGrid(
     title: String,
     flavors: List<ProductEntity>,
     selectedFlavor: ProductEntity?,
     inventoryById: Map<Long, InventoryItemEntity>,
-    onSelect: (ProductEntity) -> Unit
+    onSelect: (ProductEntity) -> Unit,
+    labelFormatter: (ProductEntity) -> String = { it.name }
 ) {
     val fontScale = LocalDensity.current.fontScale
     Column(verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)) {
@@ -1179,7 +1204,7 @@ private fun FlavorSwatchGrid(
                     flavors.forEach { flavor ->
                         val sealedQty = flavor.inventoryItemId?.let { inventoryById[it]?.sealedQty }
                         FlavorChip(
-                            label = flavor.name,
+                            label = labelFormatter(flavor),
                             colorHex = flavor.colorHex,
                             selected = selectedFlavor?.id == flavor.id,
                             isSealedZero = sealedQty != null && sealedQty <= 0,
@@ -1201,7 +1226,7 @@ private fun FlavorSwatchGrid(
                             rowItems.forEach { flavor ->
                                 val sealedQty = flavor.inventoryItemId?.let { inventoryById[it]?.sealedQty }
                                 FlavorChip(
-                                    label = flavor.name,
+                                    label = labelFormatter(flavor),
                                     colorHex = flavor.colorHex,
                                     selected = selectedFlavor?.id == flavor.id,
                                     isSealedZero = sealedQty != null && sealedQty <= 0,
