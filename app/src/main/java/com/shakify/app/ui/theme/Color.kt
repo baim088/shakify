@@ -12,6 +12,8 @@ val SecondaryContainer = Color(0xFFE7EEE8)
 val OnSecondaryContainer = Color(0xFF25332D)
 
 val AppBackground = Color(0xFFF4F7F3)
+val SoftGreenBackground = Color(0xFFD3E7D5)
+val PaleGreenBackground = Color(0xFFE6F0E7)
 val SurfaceWhite = Color(0xFFFFFFFF)
 val SurfaceVariant = Color(0xFFEDF1ED)
 val TextCharcoal = Color(0xFF25332D)

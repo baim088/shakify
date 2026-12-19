@@ -1,5 +1,6 @@
 package com.shakify.app.ui.navigation
 
+import android.app.Activity
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
@@ -10,13 +11,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -29,6 +34,7 @@ import androidx.navigation.navArgument
 import com.shakify.app.ShakifyApp
 import com.shakify.app.ui.MainViewModel
 import com.shakify.app.ui.UiState
+import com.shakify.app.ui.components.ShakifyBackground
 import com.shakify.app.ui.components.ShakifyBottomBar
 import com.shakify.app.ui.components.ShakifyTab
 import com.shakify.app.ui.screens.BackupScreen
@@ -49,7 +55,6 @@ import com.shakify.app.ui.screens.TodayScreen
 import com.shakify.app.ui.screens.TodayViewModel
 import com.shakify.app.ui.screens.UnpaidScreen
 import com.shakify.app.ui.screens.UnpaidViewModel
-import com.shakify.app.ui.theme.AppBackground
 import kotlinx.coroutines.delay
 
 private const val NEW_ORDER_ROUTE = "beranda/order_baru"
@@ -127,36 +132,47 @@ fun ShakifyRoot(
         }
     }
 
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
+            val insetsController = WindowCompat.getInsetsController(window, view)
+            insetsController.isAppearanceLightStatusBars = showSplash
+            insetsController.isAppearanceLightNavigationBars = true
+        }
+    }
+
     val hideBottomBar = currentRoute == NEW_ORDER_ROUTE ||
         currentRoute == SETTINGS_ROUTE ||
         currentRoute?.startsWith("$SETTINGS_ROUTE/") == true
 
     Box(modifier = modifier.fillMaxSize()) {
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = AppBackground,
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            bottomBar = {
-                if (!hideBottomBar) {
-                    ShakifyBottomBar(
-                        currentRoute = currentRoute,
-                        unpaidCustomerCount = unpaidCount,
-                        onSelectTab = ::navigateToTab
-                    )
+        ShakifyBackground {
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                containerColor = Color.Transparent,
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                bottomBar = {
+                    if (!hideBottomBar) {
+                        ShakifyBottomBar(
+                            currentRoute = currentRoute,
+                            unpaidCustomerCount = unpaidCount,
+                            onSelectTab = ::navigateToTab
+                        )
+                    }
                 }
-            }
-        ) { innerPadding ->
-            NavHost(
-                navController = navController,
-                startDestination = ShakifyTab.BERANDA.route,
-                enterTransition = { EnterTransition.None },
-                exitTransition = { ExitTransition.None },
-                popEnterTransition = { EnterTransition.None },
-                popExitTransition = { ExitTransition.None },
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding)
-            ) {
+            ) { innerPadding ->
+                NavHost(
+                    navController = navController,
+                    startDestination = ShakifyTab.BERANDA.route,
+                    enterTransition = { EnterTransition.None },
+                    exitTransition = { ExitTransition.None },
+                    popEnterTransition = { EnterTransition.None },
+                    popExitTransition = { ExitTransition.None },
+                    modifier = Modifier
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding)
+                ) {
                 composable(ShakifyTab.BERANDA.route) {
                     TodayScreen(
                         state = todayState,
@@ -289,6 +305,7 @@ fun ShakifyRoot(
                     )
                 }
             }
+        }
         }
 
         if (showSplash) {
