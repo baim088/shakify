@@ -555,13 +555,13 @@ private fun CashboxSummaryCard(content: RecapUiContent) {
                 horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
             ) {
                 MetricTile(
-                    label = "Uang Tunai di Laci",
+                    label = "Tunai Laci",
                     amount = content.cashReceived,
                     containerColor = PrimaryContainer,
                     modifier = Modifier.weight(1f)
                 )
                 MetricTile(
-                    label = "Transfer Masuk",
+                    label = "Transfer",
                     amount = content.transferReceived,
                     containerColor = SurfaceVariant,
                     modifier = Modifier.weight(1f)
@@ -628,7 +628,7 @@ private fun SalesBreakdownCard(content: RecapUiContent) {
                     verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
                 ) {
                     Text(
-                        text = "Total Porsi Keluar",
+                        text = "Porsi Keluar",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )

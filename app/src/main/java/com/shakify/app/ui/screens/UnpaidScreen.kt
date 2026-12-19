@@ -398,14 +398,13 @@ private fun CustomerDebtCard(
                     onClick = onClickRecordPayment,
                     leadingIcon = ShakifyIcons.Wallet,
                     variant = ShakifyButtonVariant.PRIMARY,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1.25f)
                 )
                 ShakifyButton(
                     text = "Tagih WA",
                     onClick = onClickRemindWa,
                     leadingIcon = ShakifyIcons.MessageCircle,
                     variant = ShakifyButtonVariant.WHATSAPP,
-                    isCta = true,
                     modifier = Modifier.weight(1f)
                 )
             }

@@ -222,6 +222,7 @@ fun BackupScreen(
                         enabled = !isProcessing,
                         leadingIcon = ShakifyIcons.Download,
                         variant = ShakifyButtonVariant.PRIMARY,
+                        isCta = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -250,7 +251,6 @@ fun BackupScreen(
                         enabled = !isProcessing,
                         leadingIcon = ShakifyIcons.Upload,
                         variant = ShakifyButtonVariant.SECONDARY,
-                        isCta = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -270,7 +270,7 @@ fun BackupScreen(
                     modifier = Modifier.weight(1f)
                 )
                 ShakifyButton(
-                    text = "Timpa & Pulihkan",
+                    text = "Pulihkan",
                     onClick = {
                         pendingRestoreUri = null
                         onRestoreBackup(chosenUri) {

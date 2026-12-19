@@ -120,9 +120,9 @@ private enum class AloeTemp(val label: String) {
     WARM("Hangat")
 }
 
-private enum class ShakeIceOption(val label: String) {
-    WITH_ICE("Pakai Es Batu"),
-    NO_ICE("Tanpa Es Batu")
+private enum class ShakeIceOption(val label: String, val noteValue: String) {
+    WITH_ICE("Pakai Es", "Pakai Es Batu"),
+    NO_ICE("Tanpa Es", "Tanpa Es Batu")
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -321,7 +321,7 @@ private fun NewOrderFormContent(
                         add("Teh: Hangat")
                     }
                     if (hasShake) {
-                        add("Shake: ${selectedShakeIce.label}")
+                        add("Shake: ${selectedShakeIce.noteValue}")
                     }
                     selectedAloeFlavor?.let { add("Varian Aloe: ${it.name}") }
                     selectedTeaFlavor?.let { add("Varian Teh: ${it.name}") }
@@ -532,7 +532,7 @@ private fun NewOrderFormContent(
                     horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
                 ) {
                     OrderOptionChip(
-                        label = if (hasDrinks) "Minuman (Aktif)" else "Minuman",
+                        label = "Minuman",
                         selected = activeTab == CatalogTab.DRINK,
                         onClick = { activeTab = CatalogTab.DRINK },
                         modifier = Modifier.weight(1f)
@@ -541,7 +541,7 @@ private fun NewOrderFormContent(
                         label = if (retailSelectedCount > 0) "Produk Utuh ($retailSelectedCount)" else "Produk Utuh",
                         selected = activeTab == CatalogTab.RETAIL,
                         onClick = { activeTab = CatalogTab.RETAIL },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1.1f)
                     )
                 }
 
@@ -555,7 +555,7 @@ private fun NewOrderFormContent(
                             label = "Minum di Tempat",
                             selected = drinkOrderType == OrderType.DINE_IN,
                             onClick = { drinkOrderType = OrderType.DINE_IN },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1.45f)
                         )
                         OrderOptionChip(
                             label = "Bungkus",
@@ -929,7 +929,7 @@ private fun NewOrderFormContent(
                     modifier = Modifier.weight(1f)
                 )
                 ShakifyButton(
-                    text = "Tetap Lanjutkan",
+                    text = "Lanjutkan",
                     onClick = {
                         lowStockWarnings = emptyList()
                         executeSubmit()
@@ -1179,7 +1179,7 @@ private fun OrderOptionChip(
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 color = if (selected) OnPrimaryContainer else TextCharcoal
             )
         }
@@ -1239,12 +1239,15 @@ private fun NewOrderStickyFooter(
                     )
                 }
 
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
                 ) {
-                    Column(modifier = Modifier.padding(end = ShakifyDimensions.spaceMd)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
                             text = "Total Tagihan",
                             style = MaterialTheme.typography.bodyMedium,
@@ -1261,7 +1264,8 @@ private fun NewOrderStickyFooter(
                         enabled = !isSaving,
                         leadingIcon = ShakifyIcons.Check,
                         variant = ShakifyButtonVariant.PRIMARY,
-                        modifier = Modifier.weight(1f)
+                        isCta = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -1427,7 +1431,7 @@ private fun CustomerPickerOrAddDialog(
             )
             if (addMode) {
                 ShakifyButton(
-                    text = "Simpan & Pilih",
+                    text = "Simpan",
                     onClick = {
                         if (newName.isBlank()) {
                             errorMsg = "Masukkan nama pelanggan."

@@ -1,6 +1,5 @@
 package com.shakify.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -30,7 +28,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,12 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.shakify.app.data.local.dao.TransactionWithDetails
@@ -72,7 +65,6 @@ import com.shakify.app.ui.components.StatusChipType
 import com.shakify.app.ui.components.formatRupiah
 import com.shakify.app.ui.components.formatTimeIndo
 import com.shakify.app.ui.theme.AppBackground
-import com.shakify.app.ui.theme.BorderControl
 import com.shakify.app.ui.theme.BorderSubtle
 import com.shakify.app.ui.theme.DebtBackground
 import com.shakify.app.ui.theme.DebtForeground
@@ -319,38 +311,12 @@ private fun BerandaHeader(
                 color = TextSecondary
             )
         }
-        val shape = RoundedCornerShape(ShakifyDimensions.radiusControl)
-        Surface(
+        ShakifyButton(
+            text = "Pengaturan",
             onClick = onOpenSettings,
-            shape = shape,
-            color = SurfaceWhite,
-            border = BorderStroke(ShakifyDimensions.borderWidth, BorderControl),
-            modifier = Modifier
-                .heightIn(min = ShakifyDimensions.touchMin)
-                .clip(shape)
-                .semantics { role = Role.Button }
-        ) {
-            Row(
-                modifier = Modifier.padding(
-                    horizontal = ShakifyDimensions.spaceMd,
-                    vertical = ShakifyDimensions.spaceSm
-                ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
-            ) {
-                Icon(
-                    imageVector = ShakifyIcons.Settings,
-                    contentDescription = null,
-                    tint = PrimaryGreen,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = "Pengaturan",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = TextCharcoal
-                )
-            }
-        }
+            leadingIcon = ShakifyIcons.Settings,
+            variant = ShakifyButtonVariant.SECONDARY
+        )
     }
 }
 
@@ -361,7 +327,7 @@ private fun BerandaDashboardGrid(
 ) {
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val singleColumn = maxWidth < 310.dp || fontScale >= 1.25f
+        val singleColumn = maxWidth < 330.dp || fontScale >= 1.2f
         if (singleColumn) {
             Column(verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)) {
                 IncomeMetricCard(metrics = metrics)
@@ -400,11 +366,11 @@ private fun IncomeMetricCard(
     modifier: Modifier = Modifier
 ) {
     DashboardStatCard(
-        label = "Uang Masuk Hari Ini",
+        label = "Uang Masuk",
         subtext = if (metrics.kasbonToday > 0L) {
             "Omzet ${formatRupiah(metrics.totalOmzet)}"
         } else {
-            "Tunai & transfer hari ini"
+            "Tunai & transfer"
         },
         modifier = modifier
     ) {
@@ -422,7 +388,7 @@ private fun OrdersMetricCard(
     modifier: Modifier = Modifier
 ) {
     DashboardStatCard(
-        label = "Order & Gelas",
+        label = "Order Hari Ini",
         subtext = "${metrics.cupsSoldToday} gelas terjual",
         modifier = modifier
     ) {
@@ -440,8 +406,8 @@ private fun QueueMetricCard(
     modifier: Modifier = Modifier
 ) {
     DashboardStatCard(
-        label = "Sedang Diseduh",
-        subtext = if (metrics.activeQueueCount > 0) "Menunggu penyajian" else "Semua selesai",
+        label = "Antrean Saji",
+        subtext = if (metrics.activeQueueCount > 0) "Menunggu saji" else "Semua selesai",
         modifier = modifier
     ) {
         Text(
@@ -460,9 +426,9 @@ private fun OutstandingDebtMetricCard(
 ) {
     val hasDebt = metrics.totalOutstandingDebt > 0L
     DashboardStatCard(
-        label = "Kasbon Beredar",
+        label = "Total Kasbon",
         subtext = if (metrics.unpaidCustomerCount > 0) {
-            "${metrics.unpaidCustomerCount} pelanggan belum lunas"
+            "${metrics.unpaidCustomerCount} pelanggan"
         } else {
             "Tidak ada kasbon"
         },

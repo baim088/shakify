@@ -279,8 +279,7 @@ fun CustomerDetailScreen(
                                     enabled = content.latestMeasurement != null,
                                     leadingIcon = ShakifyIcons.Share2,
                                     variant = ShakifyButtonVariant.WHATSAPP,
-                                    isCta = true,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1.2f)
                                 )
                             }
                         }
@@ -410,7 +409,7 @@ fun CustomerDetailScreen(
                     modifier = Modifier.weight(1f)
                 )
                 ShakifyButton(
-                    text = "Hapus Catatan",
+                    text = "Hapus",
                     onClick = {
                         onDeleteMeasurement(target) { err ->
                             scope.launch { snackbarHostState.showSnackbar(err) }

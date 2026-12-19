@@ -463,7 +463,7 @@ private fun EditCatalogPriceDialog(
                 modifier = Modifier.weight(1f)
             )
             ShakifyButton(
-                text = "Simpan Harga",
+                text = "Simpan",
                 onClick = { onConfirm(priceText.toLongOrNull() ?: 0L) },
                 variant = ShakifyButtonVariant.PRIMARY,
                 modifier = Modifier.weight(1f)
