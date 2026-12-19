@@ -1,24 +1,34 @@
 package com.shakify.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.shakify.app.ui.theme.BorderControl
@@ -42,11 +52,12 @@ enum class ShakifyButtonVariant {
     DESTRUCTIVE
 }
 
+private val CompactButtonVisualHeight = 40.dp
+
 /**
- * Lucide-inspired flat, clean button compliant with DESIGN.md:
- * - Zero elevation (flat) and crisp 1dp border on outlined secondary actions.
- * - Minimum 48.dp touch target (56.dp for CTA).
- * - Crisp 18.dp outline icons paired with legible 16.sp labelLarge text.
+ * Lucide-style flat button:
+ * - Standard buttons render with a sleek 40.dp visual container centered inside a 48.dp touch target.
+ * - Main screen CTAs (isCta = true) render at 56.dp height.
  */
 @Composable
 fun ShakifyButton(
@@ -56,159 +67,124 @@ fun ShakifyButton(
     variant: ShakifyButtonVariant = ShakifyButtonVariant.PRIMARY,
     leadingIcon: ImageVector? = null,
     enabled: Boolean = true,
-    isCta: Boolean = variant == ShakifyButtonVariant.PRIMARY,
+    isCta: Boolean = false,
     contentDescription: String? = null
 ) {
     val shape = RoundedCornerShape(ShakifyDimensions.radiusControl)
-    val minHeight = if (isCta) ShakifyDimensions.ctaMin else ShakifyDimensions.touchMin
-    val semanticsModifier = if (contentDescription != null) {
-        modifier.semantics { this.contentDescription = contentDescription }
-    } else {
-        modifier
-    }
+    val visualMinHeight = if (isCta) ShakifyDimensions.ctaMin else CompactButtonVisualHeight
+    val hitMinSize = if (isCta) ShakifyDimensions.ctaMin else ShakifyDimensions.touchMin
+    val interactionSource = remember { MutableInteractionSource() }
 
-    val flatElevation = ButtonDefaults.buttonElevation(
-        defaultElevation = 0.dp,
-        pressedElevation = 0.dp,
-        focusedElevation = 0.dp,
-        hoveredElevation = 0.dp,
-        disabledElevation = 0.dp
-    )
+    val containerColor: Color
+    val contentColor: Color
+    val borderStroke: BorderStroke?
 
     when (variant) {
-        ShakifyButtonVariant.SECONDARY -> {
-            OutlinedButton(
-                onClick = onClick,
-                enabled = enabled,
-                shape = shape,
-                elevation = flatElevation,
-                border = BorderStroke(
-                    ShakifyDimensions.borderWidth,
-                    if (enabled) BorderControl else DisabledBackground
-                ),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = SurfaceWhite,
-                    contentColor = TextCharcoal,
-                    disabledContainerColor = DisabledBackground,
-                    disabledContentColor = DisabledText
-                ),
-                contentPadding = PaddingValues(
-                    horizontal = ShakifyDimensions.spaceLg,
-                    vertical = ShakifyDimensions.spaceMd
-                ),
-                modifier = semanticsModifier
-                    .defaultMinSize(minWidth = ShakifyDimensions.touchMin, minHeight = minHeight)
-                    .heightIn(min = minHeight)
-            ) {
-                ButtonLabelContent(text = text, leadingIcon = leadingIcon)
-            }
+        ShakifyButtonVariant.PRIMARY -> {
+            containerColor = if (enabled) PrimaryGreen else DisabledBackground
+            contentColor = if (enabled) OnPrimary else DisabledText
+            borderStroke = null
         }
-
-        ShakifyButtonVariant.WHATSAPP -> {
-            OutlinedButton(
-                onClick = onClick,
-                enabled = enabled,
-                shape = shape,
-                elevation = flatElevation,
-                border = BorderStroke(
-                    ShakifyDimensions.borderWidth,
-                    if (enabled) PrimaryGreen else DisabledBackground
-                ),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = SurfaceWhite,
-                    contentColor = PrimaryGreen,
-                    disabledContainerColor = DisabledBackground,
-                    disabledContentColor = DisabledText
-                ),
-                contentPadding = PaddingValues(
-                    horizontal = ShakifyDimensions.spaceLg,
-                    vertical = ShakifyDimensions.spaceMd
-                ),
-                modifier = semanticsModifier
-                    .defaultMinSize(minWidth = ShakifyDimensions.touchMin, minHeight = minHeight)
-                    .heightIn(min = minHeight)
-            ) {
-                ButtonLabelContent(text = text, leadingIcon = leadingIcon)
-            }
-        }
-
-        ShakifyButtonVariant.GHOST -> {
-            OutlinedButton(
-                onClick = onClick,
-                enabled = enabled,
-                shape = shape,
-                elevation = flatElevation,
-                border = BorderStroke(
-                    ShakifyDimensions.borderWidth,
-                    BorderSubtle
-                ),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = SurfaceVariant,
-                    contentColor = TextCharcoal,
-                    disabledContainerColor = DisabledBackground,
-                    disabledContentColor = DisabledText
-                ),
-                contentPadding = PaddingValues(
-                    horizontal = ShakifyDimensions.spaceMd,
-                    vertical = ShakifyDimensions.spaceSm
-                ),
-                modifier = semanticsModifier
-                    .defaultMinSize(minWidth = ShakifyDimensions.touchMin, minHeight = minHeight)
-                    .heightIn(min = minHeight)
-            ) {
-                ButtonLabelContent(text = text, leadingIcon = leadingIcon)
-            }
-        }
-
-        ShakifyButtonVariant.PRIMARY,
         ShakifyButtonVariant.DESTRUCTIVE -> {
-            val containerColor = if (variant == ShakifyButtonVariant.DESTRUCTIVE) {
-                ErrorForeground
-            } else {
-                PrimaryGreen
-            }
-            Button(
-                onClick = onClick,
-                enabled = enabled,
-                shape = shape,
-                elevation = flatElevation,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = containerColor,
-                    contentColor = OnPrimary,
-                    disabledContainerColor = DisabledBackground,
-                    disabledContentColor = DisabledText
-                ),
-                contentPadding = PaddingValues(
-                    horizontal = ShakifyDimensions.spaceLg,
-                    vertical = ShakifyDimensions.spaceMd
-                ),
-                modifier = semanticsModifier
-                    .defaultMinSize(minWidth = ShakifyDimensions.touchMin, minHeight = minHeight)
-                    .heightIn(min = minHeight)
-            ) {
-                ButtonLabelContent(text = text, leadingIcon = leadingIcon)
-            }
+            containerColor = if (enabled) ErrorForeground else DisabledBackground
+            contentColor = if (enabled) OnPrimary else DisabledText
+            borderStroke = null
+        }
+        ShakifyButtonVariant.SECONDARY -> {
+            containerColor = if (enabled) SurfaceWhite else DisabledBackground
+            contentColor = if (enabled) TextCharcoal else DisabledText
+            borderStroke = BorderStroke(
+                ShakifyDimensions.borderWidth,
+                if (enabled) BorderControl else DisabledBackground
+            )
+        }
+        ShakifyButtonVariant.WHATSAPP -> {
+            containerColor = if (enabled) SurfaceWhite else DisabledBackground
+            contentColor = if (enabled) PrimaryGreen else DisabledText
+            borderStroke = BorderStroke(
+                ShakifyDimensions.borderWidth,
+                if (enabled) PrimaryGreen else DisabledBackground
+            )
+        }
+        ShakifyButtonVariant.GHOST -> {
+            containerColor = if (enabled) SurfaceVariant else DisabledBackground
+            contentColor = if (enabled) TextCharcoal else DisabledText
+            borderStroke = BorderStroke(ShakifyDimensions.borderWidth, BorderSubtle)
         }
     }
-}
 
-@Composable
-private fun ButtonLabelContent(
-    text: String,
-    leadingIcon: ImageVector?
-) {
-    if (leadingIcon != null) {
-        Icon(
-            imageVector = leadingIcon,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp)
+    val outerModifier = modifier
+        .let { base ->
+            if (contentDescription != null) {
+                base.semantics { this.contentDescription = contentDescription }
+            } else {
+                base
+            }
+        }
+        .clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            enabled = enabled,
+            role = Role.Button,
+            onClick = onClick
         )
-        Spacer(modifier = Modifier.width(ShakifyDimensions.spaceSm))
+
+    Layout(
+        modifier = outerModifier,
+        content = {
+            Surface(
+                shape = shape,
+                color = containerColor,
+                contentColor = contentColor,
+                border = borderStroke,
+                shadowElevation = 0.dp,
+                modifier = Modifier
+                    .heightIn(min = visualMinHeight)
+                    .clip(shape)
+                    .indication(interactionSource = interactionSource, indication = ripple())
+            ) {
+                Row(
+                    modifier = Modifier.padding(
+                        horizontal = if (isCta) ShakifyDimensions.spaceLg else ShakifyDimensions.spaceMd,
+                        vertical = if (isCta) ShakifyDimensions.spaceMd else ShakifyDimensions.spaceSm
+                    ),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (leadingIcon != null) {
+                        Icon(
+                            imageVector = leadingIcon,
+                            contentDescription = null,
+                            modifier = Modifier.size(if (isCta) 18.dp else 16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                    }
+                    Text(
+                        text = text,
+                        style = if (isCta) {
+                            MaterialTheme.typography.labelLarge
+                        } else {
+                            MaterialTheme.typography.labelMedium
+                        },
+                        maxLines = 2,
+                        overflow = TextOverflow.Clip
+                    )
+                }
+            }
+        }
+    ) { measurables, constraints ->
+        val minWidthPx = ShakifyDimensions.touchMin.roundToPx()
+        val minHitHeightPx = hitMinSize.roundToPx()
+        val childConstraints = constraints.copy(minHeight = 0)
+        val placeable = measurables.first().measure(childConstraints)
+        val totalWidth = maxOf(minWidthPx, placeable.width)
+        val totalHeight = maxOf(minHitHeightPx, placeable.height)
+        layout(totalWidth, totalHeight) {
+            val x = (totalWidth - placeable.width) / 2
+            val y = (totalHeight - placeable.height) / 2
+            placeable.placeRelative(x, y)
+        }
     }
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge
-    )
 }
 
 @Preview(showBackground = true)
@@ -218,7 +194,8 @@ private fun ShakifyButtonPreview() {
         ShakifyButton(
             text = "Order Baru",
             onClick = {},
-            leadingIcon = ShakifyIcons.Plus
+            leadingIcon = ShakifyIcons.Plus,
+            isCta = true
         )
     }
 }
