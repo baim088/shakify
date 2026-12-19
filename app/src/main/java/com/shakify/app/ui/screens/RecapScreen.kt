@@ -13,13 +13,13 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
@@ -31,6 +31,7 @@ import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDateRangePickerState
@@ -66,11 +67,11 @@ import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
 import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.ShakifyIcons
+import com.shakify.app.ui.components.ShakifyTopAppBar
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
 import com.shakify.app.ui.components.formatRupiah
 import com.shakify.app.ui.components.resolveProductImageRes
-import com.shakify.app.ui.theme.AppBackground
 import com.shakify.app.ui.theme.BorderControl
 import com.shakify.app.ui.theme.BorderSubtle
 import com.shakify.app.ui.theme.DebtBackground
@@ -110,21 +111,22 @@ fun RecapScreen(
 ) {
     var showDateRangeDialog by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(AppBackground)
-            .statusBarsPadding()
-    ) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            ShakifyTopAppBar(title = "Rekap")
+        }
+    ) { innerPadding ->
         when (state) {
             is UiState.Loading -> {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .padding(innerPadding)
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    RecapHeader(subtitle = "Laporan tutup buku dan tren penjualan")
-                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     LoadingStateView(message = "Memuat laporan rekap...")
                 }
             }
@@ -133,10 +135,9 @@ fun RecapScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .padding(innerPadding)
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    RecapHeader(subtitle = "Laporan tutup buku dan tren penjualan")
-                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     ErrorStateView(message = state.message, onRetry = onRetry)
                 }
             }
@@ -144,14 +145,12 @@ fun RecapScreen(
             is UiState.Success -> {
                 val content = state.data
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
                     contentPadding = PaddingValues(ShakifyDimensions.screenPadding),
                     verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
                 ) {
-                    item(key = "header") {
-                        RecapHeader(subtitle = content.periodDateLabel)
-                    }
-
                     item(key = "period_tabs") {
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
@@ -281,23 +280,6 @@ fun RecapScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun RecapHeader(subtitle: String) {
-    Column {
-        Text(
-            text = "Rekap",
-            style = MaterialTheme.typography.headlineMedium,
-            color = TextCharcoal
-        )
-        Spacer(modifier = Modifier.height(ShakifyDimensions.spaceXs))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
-            color = TextSecondary
-        )
     }
 }
 
@@ -544,11 +526,18 @@ private fun CashboxSummaryCard(content: RecapUiContent) {
                 .padding(ShakifyDimensions.cardPadding),
             verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
         ) {
-            Text(
-                text = "Uang Masuk (${content.period.label})",
-                style = MaterialTheme.typography.titleMedium,
-                color = TextCharcoal
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Uang Masuk (${content.period.label})",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextCharcoal
+                )
+                Text(
+                    text = content.periodDateLabel,
+                    style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                    color = TextSecondary
+                )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -43,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -66,11 +66,11 @@ import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.ShakifyDialog
 import com.shakify.app.ui.components.ShakifyIcons
 import com.shakify.app.ui.components.ShakifyTextField
+import com.shakify.app.ui.components.ShakifyTopAppBar
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
 import com.shakify.app.ui.components.formatDateIndo
 import com.shakify.app.ui.components.formatRupiah
-import com.shakify.app.ui.theme.AppBackground
 import com.shakify.app.ui.theme.BorderControl
 import com.shakify.app.ui.theme.BorderSubtle
 import com.shakify.app.ui.theme.DebtBackground
@@ -111,8 +111,11 @@ fun UnpaidScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = AppBackground,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            ShakifyTopAppBar(title = "Belum Bayar")
+        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
         when (state) {
@@ -121,11 +124,8 @@ fun UnpaidScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .statusBarsPadding()
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    UnpaidHeader()
-                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     LoadingStateView(message = "Memuat daftar belum bayar...")
                 }
             }
@@ -135,11 +135,8 @@ fun UnpaidScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .statusBarsPadding()
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    UnpaidHeader()
-                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     ErrorStateView(message = state.message, onRetry = onRetry)
                 }
             }
@@ -149,15 +146,10 @@ fun UnpaidScreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
-                        .statusBarsPadding(),
+                        .padding(innerPadding),
                     contentPadding = PaddingValues(ShakifyDimensions.screenPadding),
                     verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
                 ) {
-                    item(key = "header") {
-                        UnpaidHeader()
-                    }
-
                     if (content.debtGroups.isEmpty()) {
                         item(key = "empty") {
                             EmptyStateView(
@@ -229,23 +221,6 @@ fun UnpaidScreen(
                     onErr
                 )
             }
-        )
-    }
-}
-
-@Composable
-private fun UnpaidHeader() {
-    Column {
-        Text(
-            text = "Belum Bayar",
-            style = MaterialTheme.typography.headlineMedium,
-            color = TextCharcoal
-        )
-        Spacer(modifier = Modifier.height(ShakifyDimensions.spaceXs))
-        Text(
-            text = "Daftar kasbon dan cicilan dikelompokkan per pelanggan",
-            style = MaterialTheme.typography.bodyMedium,
-            color = TextSecondary
         )
     }
 }

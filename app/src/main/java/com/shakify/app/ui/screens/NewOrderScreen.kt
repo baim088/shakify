@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -31,7 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EmojiFoodBeverage
 import androidx.compose.material.icons.outlined.LocalCafe
@@ -57,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -88,11 +87,11 @@ import com.shakify.app.ui.components.ShakifyIcons
 import com.shakify.app.ui.components.ShakifyTabItem
 import com.shakify.app.ui.components.ShakifyTabLayout
 import com.shakify.app.ui.components.ShakifyTextField
+import com.shakify.app.ui.components.ShakifyTopAppBar
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
 import com.shakify.app.ui.components.formatRupiah
 import com.shakify.app.ui.components.formatStockCount
-import com.shakify.app.ui.theme.AppBackground
 import com.shakify.app.ui.theme.BorderControl
 import com.shakify.app.ui.theme.BorderSubtle
 import com.shakify.app.ui.theme.DebtBackground
@@ -148,30 +147,50 @@ fun NewOrderScreen(
 ) {
     when (state) {
         is UiState.Loading -> {
-            Column(
-                modifier = modifier
-                    .fillMaxSize()
-                    .background(AppBackground)
-                    .statusBarsPadding()
-                    .padding(ShakifyDimensions.screenPadding)
-            ) {
-                NewOrderTopBar(onBack = onBack)
-                Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
-                LoadingStateView(message = "Memuat katalog menu...")
+            Scaffold(
+                modifier = modifier.fillMaxSize(),
+                containerColor = Color.Transparent,
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                topBar = {
+                    ShakifyTopAppBar(
+                        title = "Order Baru",
+                        onBack = onBack,
+                        backContentDescription = "Kembali ke Beranda"
+                    )
+                }
+            ) { innerPadding ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(ShakifyDimensions.screenPadding)
+                ) {
+                    LoadingStateView(message = "Memuat katalog menu...")
+                }
             }
         }
 
         is UiState.Error -> {
-            Column(
-                modifier = modifier
-                    .fillMaxSize()
-                    .background(AppBackground)
-                    .statusBarsPadding()
-                    .padding(ShakifyDimensions.screenPadding)
-            ) {
-                NewOrderTopBar(onBack = onBack)
-                Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
-                ErrorStateView(message = state.message, onRetry = onRetry)
+            Scaffold(
+                modifier = modifier.fillMaxSize(),
+                containerColor = Color.Transparent,
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                topBar = {
+                    ShakifyTopAppBar(
+                        title = "Order Baru",
+                        onBack = onBack,
+                        backContentDescription = "Kembali ke Beranda"
+                    )
+                }
+            ) { innerPadding ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(ShakifyDimensions.screenPadding)
+                ) {
+                    ErrorStateView(message = state.message, onRetry = onRetry)
+                }
             }
         }
 
@@ -382,8 +401,15 @@ private fun NewOrderFormContent(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = AppBackground,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            ShakifyTopAppBar(
+                title = "Order Baru",
+                onBack = onBack,
+                backContentDescription = "Kembali ke Beranda"
+            )
+        },
         bottomBar = {
             NewOrderStickyFooter(
                 totalAmount = totalAmount,
@@ -420,13 +446,10 @@ private fun NewOrderFormContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = ShakifyDimensions.screenPadding, vertical = ShakifyDimensions.spaceMd),
+                .padding(horizontal = ShakifyDimensions.screenPadding, vertical = ShakifyDimensions.screenPadding),
             verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceLg)
         ) {
-            NewOrderTopBar(onBack = onBack)
-
             // 1. Compact customer strip
             Column(verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)) {
                 Row(
@@ -888,31 +911,6 @@ private fun NewOrderFormContent(
                 color = TextSecondary
             )
         }
-    }
-}
-
-@Composable
-private fun NewOrderTopBar(onBack: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
-    ) {
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier.size(ShakifyDimensions.touchMin)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Kembali ke Beranda",
-                tint = TextCharcoal
-            )
-        }
-        Text(
-            text = "Order Baru",
-            style = MaterialTheme.typography.headlineMedium,
-            color = TextCharcoal
-        )
     }
 }
 

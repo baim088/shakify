@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -39,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -54,9 +54,9 @@ import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.ShakifyDialog
 import com.shakify.app.ui.components.ShakifyIcons
 import com.shakify.app.ui.components.ShakifyTextField
+import com.shakify.app.ui.components.ShakifyTopAppBar
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
-import com.shakify.app.ui.theme.AppBackground
 import com.shakify.app.ui.theme.DebtForeground
 import com.shakify.app.ui.theme.OnPrimary
 import com.shakify.app.ui.theme.PrimaryGreen
@@ -89,8 +89,11 @@ fun CustomerListScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = AppBackground,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            ShakifyTopAppBar(title = "Pelanggan")
+        },
         floatingActionButton = {
             if (state is UiState.Success) {
                 ExtendedFloatingActionButton(
@@ -127,11 +130,8 @@ fun CustomerListScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .statusBarsPadding()
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    CustomerListHeader()
-                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     LoadingStateView(message = "Memuat daftar pelanggan...")
                 }
             }
@@ -141,11 +141,8 @@ fun CustomerListScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .statusBarsPadding()
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    CustomerListHeader()
-                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     ErrorStateView(message = state.message, onRetry = onRetry)
                 }
             }
@@ -155,20 +152,15 @@ fun CustomerListScreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
-                        .statusBarsPadding(),
+                        .padding(innerPadding),
                     contentPadding = PaddingValues(
                         start = ShakifyDimensions.screenPadding,
                         end = ShakifyDimensions.screenPadding,
-                        top = ShakifyDimensions.spaceLg,
+                        top = ShakifyDimensions.screenPadding,
                         bottom = 88.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
                 ) {
-                    item(key = "header") {
-                        CustomerListHeader(totalCount = content.totalCustomerCount)
-                    }
-
                     if (content.totalCustomerCount > 0) {
                         item(key = "search") {
                             ShakifyTextField(
@@ -259,28 +251,6 @@ fun CustomerListScreen(
                     onError
                 )
             }
-        )
-    }
-}
-
-@Composable
-private fun CustomerListHeader(totalCount: Int? = null) {
-    Column {
-        Text(
-            text = "Pelanggan",
-            style = MaterialTheme.typography.headlineMedium,
-            color = TextCharcoal
-        )
-        Spacer(modifier = Modifier.height(ShakifyDimensions.spaceXs))
-        val subtitle = if (totalCount != null && totalCount > 0) {
-            "$totalCount pelanggan terdaftar, ketuk nama untuk detail & timbang"
-        } else {
-            "Profil pelanggan, riwayat order, dan timbang badan"
-        }
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
-            color = TextSecondary
         )
     }
 }

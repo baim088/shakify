@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -27,7 +26,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.MonitorWeight
 import androidx.compose.material3.HorizontalDivider
@@ -49,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -77,13 +76,14 @@ import com.shakify.app.ui.components.ShakifyIcons
 import com.shakify.app.ui.components.ShakifyTabItem
 import com.shakify.app.ui.components.ShakifyTabLayout
 import com.shakify.app.ui.components.ShakifyTextField
+import com.shakify.app.ui.components.ShakifyTopAppBar
+import com.shakify.app.ui.components.ShakifyTopBarAction
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
 import com.shakify.app.ui.components.formatChartDateIndo
 import com.shakify.app.ui.components.formatDateTimeIndo
 import com.shakify.app.ui.components.formatDecimalId
 import com.shakify.app.ui.components.formatWeightKg
-import com.shakify.app.ui.theme.AppBackground
 import com.shakify.app.ui.theme.BorderSubtle
 import com.shakify.app.ui.theme.DebtBackground
 import com.shakify.app.ui.theme.DebtForeground
@@ -147,10 +147,28 @@ fun CustomerDetailScreen(
     var showAddMeasurementDialog by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<BodyMeasurementEntity?>(null) }
 
+    val topBarTitle = (state as? UiState.Success)?.data?.customer?.name ?: "Detail Pelanggan"
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = AppBackground,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            ShakifyTopAppBar(
+                title = topBarTitle,
+                onBack = onBack,
+                backContentDescription = "Kembali ke daftar pelanggan",
+                actions = {
+                    if (state is UiState.Success) {
+                        ShakifyTopBarAction(
+                            text = "Edit",
+                            icon = ShakifyIcons.Pencil,
+                            onClick = { showEditCustomerDialog = true }
+                        )
+                    }
+                }
+            )
+        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
         when (state) {
@@ -159,11 +177,8 @@ fun CustomerDetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .statusBarsPadding()
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    DetailTopBar(title = "Detail Pelanggan", onBack = onBack)
-                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     LoadingStateView(message = "Memuat detail pelanggan...")
                 }
             }
@@ -173,11 +188,8 @@ fun CustomerDetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .statusBarsPadding()
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    DetailTopBar(title = "Detail Pelanggan", onBack = onBack)
-                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     ErrorStateView(message = state.message, onRetry = onRetry)
                 }
             }
@@ -189,26 +201,10 @@ fun CustomerDetailScreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
-                        .statusBarsPadding(),
+                        .padding(innerPadding),
                     contentPadding = PaddingValues(ShakifyDimensions.screenPadding),
                     verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
                 ) {
-                    item(key = "topbar") {
-                        DetailTopBar(
-                            title = customer.name,
-                            onBack = onBack,
-                            trailingAction = {
-                                ShakifyButton(
-                                    text = "Edit",
-                                    onClick = { showEditCustomerDialog = true },
-                                    leadingIcon = ShakifyIcons.Pencil,
-                                    variant = ShakifyButtonVariant.SECONDARY
-                                )
-                            }
-                        )
-                    }
-
                     item(key = "profile_card") {
                         CustomerProfileSummaryCard(
                             customer = customer,
@@ -419,37 +415,6 @@ fun CustomerDetailScreen(
                 color = TextSecondary
             )
         }
-    }
-}
-
-@Composable
-private fun DetailTopBar(
-    title: String,
-    onBack: () -> Unit,
-    trailingAction: (@Composable () -> Unit)? = null
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
-    ) {
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier.size(ShakifyDimensions.touchMin)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Kembali ke daftar pelanggan",
-                tint = TextCharcoal
-            )
-        }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = TextCharcoal,
-            modifier = Modifier.weight(1f)
-        )
-        trailingAction?.invoke()
     }
 }
 

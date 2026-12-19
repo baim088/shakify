@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -53,7 +52,6 @@ import com.shakify.app.data.local.entity.TransactionItemEntity
 import com.shakify.app.ui.UiState
 import com.shakify.app.ui.components.EmptyStateView
 import com.shakify.app.ui.components.ErrorStateView
-import com.shakify.app.ui.components.IndonesianLocale
 import com.shakify.app.ui.components.LoadingStateView
 import com.shakify.app.ui.components.RupiahText
 import com.shakify.app.ui.components.ShakifyButton
@@ -63,11 +61,12 @@ import com.shakify.app.ui.components.ShakifyDialog
 import com.shakify.app.ui.components.ShakifyIcons
 import com.shakify.app.ui.components.ShakifyTabItem
 import com.shakify.app.ui.components.ShakifyTabLayout
+import com.shakify.app.ui.components.ShakifyTopAppBar
+import com.shakify.app.ui.components.ShakifyTopBarAction
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
 import com.shakify.app.ui.components.formatRupiah
 import com.shakify.app.ui.components.formatTimeIndo
-import com.shakify.app.ui.theme.AppBackground
 import com.shakify.app.ui.theme.BorderSubtle
 import com.shakify.app.ui.theme.DebtBackground
 import com.shakify.app.ui.theme.DebtForeground
@@ -81,10 +80,6 @@ import com.shakify.app.ui.theme.SurfaceWhite
 import com.shakify.app.ui.theme.TextCharcoal
 import com.shakify.app.ui.theme.TextSecondary
 import com.shakify.app.ui.theme.tabularNumbers
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-
-private val todayDateFormatter = DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", IndonesianLocale)
 
 private enum class TodayQueueTab {
     ACTIVE,
@@ -107,12 +102,23 @@ fun TodayScreen(
     var activeTab by remember { mutableStateOf(TodayQueueTab.ACTIVE) }
     var settleTarget by remember { mutableStateOf<TransactionWithDetails?>(null) }
     var detailTarget by remember { mutableStateOf<TransactionWithDetails?>(null) }
-    val todayFormatted = remember { LocalDate.now().format(todayDateFormatter) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = AppBackground,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            ShakifyTopAppBar(
+                title = "Beranda",
+                actions = {
+                    ShakifyTopBarAction(
+                        text = "Pengaturan",
+                        icon = ShakifyIcons.Settings,
+                        onClick = onOpenSettings
+                    )
+                }
+            )
+        },
         floatingActionButton = {
             if (state is UiState.Success) {
                 ExtendedFloatingActionButton(
@@ -149,11 +155,8 @@ fun TodayScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .statusBarsPadding()
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    BerandaHeader(dateLabel = todayFormatted, onOpenSettings = onOpenSettings)
-                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     LoadingStateView(message = "Memuat beranda hari ini...")
                 }
             }
@@ -163,11 +166,8 @@ fun TodayScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .statusBarsPadding()
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    BerandaHeader(dateLabel = todayFormatted, onOpenSettings = onOpenSettings)
-                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     ErrorStateView(
                         message = state.message,
                         onRetry = onRetry
@@ -186,23 +186,15 @@ fun TodayScreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
-                        .statusBarsPadding(),
+                        .padding(innerPadding),
                     contentPadding = PaddingValues(
                         start = ShakifyDimensions.screenPadding,
                         end = ShakifyDimensions.screenPadding,
-                        top = ShakifyDimensions.spaceLg,
+                        top = ShakifyDimensions.screenPadding,
                         bottom = 88.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
                 ) {
-                    item(key = "header") {
-                        BerandaHeader(
-                            dateLabel = todayFormatted,
-                            onOpenSettings = onOpenSettings
-                        )
-                    }
-
                     item(key = "dashboard_metrics") {
                         BerandaDashboardGrid(
                             metrics = content.metrics,
@@ -306,42 +298,6 @@ fun TodayScreen(
                 onSettleTransaction(target.transaction.id, method)
                 settleTarget = null
             }
-        )
-    }
-}
-
-@Composable
-private fun BerandaHeader(
-    dateLabel: String,
-    onOpenSettings: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = ShakifyDimensions.spaceSm)
-        ) {
-            Text(
-                text = "Beranda",
-                style = MaterialTheme.typography.headlineMedium,
-                color = TextCharcoal
-            )
-            Spacer(modifier = Modifier.height(ShakifyDimensions.spaceXs))
-            Text(
-                text = dateLabel,
-                style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
-                color = TextSecondary
-            )
-        }
-        ShakifyButton(
-            text = "Pengaturan",
-            onClick = onOpenSettings,
-            leadingIcon = ShakifyIcons.Settings,
-            variant = ShakifyButtonVariant.SECONDARY
         )
     }
 }

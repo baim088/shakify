@@ -13,18 +13,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -37,7 +34,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.shakify.app.ui.components.ShakifyCard
-import com.shakify.app.ui.theme.AppBackground
+import com.shakify.app.ui.components.ShakifyTopAppBar
 import com.shakify.app.ui.theme.LowStockBackground
 import com.shakify.app.ui.theme.LowStockForeground
 import com.shakify.app.ui.theme.PaidBackground
@@ -65,48 +62,23 @@ fun SettingsScreen(
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = AppBackground,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            ShakifyTopAppBar(
+                title = "Pengaturan",
+                onBack = onBack,
+                backContentDescription = "Kembali ke Beranda"
+            )
+        }
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .statusBarsPadding(),
+                .padding(innerPadding),
             contentPadding = PaddingValues(ShakifyDimensions.screenPadding),
             verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
         ) {
-            item(key = "topbar") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
-                ) {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.size(ShakifyDimensions.touchMin)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Kembali ke Beranda",
-                            tint = TextCharcoal
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Pengaturan",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = TextCharcoal
-                        )
-                        Text(
-                            text = "Kelola stok kaleng, master menu, dan backup",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = TextSecondary
-                        )
-                    }
-                }
-            }
-
             item(key = "inventory") {
                 val inventorySubtitle = when {
                     totalInventoryCount == 0 -> "Pantau dan kelola stok kaleng segel 1:1"

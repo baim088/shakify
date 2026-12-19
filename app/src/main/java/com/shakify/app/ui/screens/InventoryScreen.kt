@@ -17,13 +17,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Search
@@ -44,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -63,11 +62,11 @@ import com.shakify.app.ui.components.ShakifyIcons
 import com.shakify.app.ui.components.ShakifyTabItem
 import com.shakify.app.ui.components.ShakifyTabLayout
 import com.shakify.app.ui.components.ShakifyTextField
+import com.shakify.app.ui.components.ShakifyTopAppBar
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
 import com.shakify.app.ui.components.formatDateTimeIndo
 import com.shakify.app.ui.components.formatStockCount
-import com.shakify.app.ui.theme.AppBackground
 import com.shakify.app.ui.theme.LowStockBackground
 import com.shakify.app.ui.theme.LowStockForeground
 import com.shakify.app.ui.theme.PaidBackground
@@ -110,8 +109,15 @@ fun InventoryScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = AppBackground,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            ShakifyTopAppBar(
+                title = "Stok Kaleng Segel",
+                onBack = onBack,
+                backContentDescription = "Kembali ke Pengaturan"
+            )
+        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
         when (state) {
@@ -120,11 +126,8 @@ fun InventoryScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .statusBarsPadding()
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    InventoryTopBar(onBack = onBack)
-                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     LoadingStateView(message = "Memuat stok kaleng...")
                 }
             }
@@ -134,11 +137,8 @@ fun InventoryScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .statusBarsPadding()
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    InventoryTopBar(onBack = onBack)
-                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     ErrorStateView(message = state.message, onRetry = onRetry)
                 }
             }
@@ -148,15 +148,10 @@ fun InventoryScreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
-                        .statusBarsPadding(),
+                        .padding(innerPadding),
                     contentPadding = PaddingValues(ShakifyDimensions.screenPadding),
                     verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
                 ) {
-                    item(key = "topbar") {
-                        InventoryTopBar(onBack = onBack)
-                    }
-
                     item(key = "subtabs") {
                         ShakifyTabLayout(
                             items = listOf(
@@ -284,38 +279,6 @@ fun InventoryScreen(
                 adjustTarget = null
             }
         )
-    }
-}
-
-@Composable
-private fun InventoryTopBar(onBack: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
-    ) {
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier.size(ShakifyDimensions.touchMin)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Kembali ke Pengaturan",
-                tint = TextCharcoal
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "Stok Kaleng Segel",
-                style = MaterialTheme.typography.headlineMedium,
-                color = TextCharcoal
-            )
-            Text(
-                text = "Pelacakan kaleng utuh 1:1",
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary
-            )
-        }
     }
 }
 

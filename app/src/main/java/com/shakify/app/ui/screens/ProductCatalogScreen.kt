@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
@@ -25,7 +24,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Check
@@ -47,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -67,8 +66,8 @@ import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.ShakifyDialog
 import com.shakify.app.ui.components.ShakifyIcons
 import com.shakify.app.ui.components.ShakifyTextField
+import com.shakify.app.ui.components.ShakifyTopAppBar
 import com.shakify.app.ui.components.parseCatalogColor
-import com.shakify.app.ui.theme.AppBackground
 import com.shakify.app.ui.theme.BorderControl
 import com.shakify.app.ui.theme.BorderSubtle
 import com.shakify.app.ui.theme.DisabledBackground
@@ -107,8 +106,15 @@ fun ProductCatalogScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = AppBackground,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            ShakifyTopAppBar(
+                title = "Master Menu & Harga",
+                onBack = onBack,
+                backContentDescription = "Kembali ke Pengaturan"
+            )
+        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
         when (state) {
@@ -117,11 +123,8 @@ fun ProductCatalogScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .statusBarsPadding()
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    CatalogTopBar(onBack = onBack)
-                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     LoadingStateView(message = "Memuat master menu...")
                 }
             }
@@ -131,11 +134,8 @@ fun ProductCatalogScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .statusBarsPadding()
                         .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    CatalogTopBar(onBack = onBack)
-                    Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
                     ErrorStateView(message = state.message, onRetry = onRetry)
                 }
             }
@@ -145,18 +145,10 @@ fun ProductCatalogScreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
-                        .statusBarsPadding(),
+                        .padding(innerPadding),
                     contentPadding = PaddingValues(ShakifyDimensions.screenPadding),
                     verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
                 ) {
-                    item(key = "topbar") {
-                        CatalogTopBar(
-                            subtitle = "${content.activeCount} dari ${content.totalCount} menu aktif di kasir",
-                            onBack = onBack
-                        )
-                    }
-
                     item(key = "search") {
                         ShakifyTextField(
                             value = searchQuery,
@@ -274,41 +266,6 @@ fun ProductCatalogScreen(
                 editTarget = null
             }
         )
-    }
-}
-
-@Composable
-private fun CatalogTopBar(
-    onBack: () -> Unit,
-    subtitle: String = "Atur harga jual dan varian yang tampil di kasir"
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
-    ) {
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier.size(ShakifyDimensions.touchMin)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Kembali ke Pengaturan",
-                tint = TextCharcoal
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "Master Menu & Harga",
-                style = MaterialTheme.typography.headlineMedium,
-                color = TextCharcoal
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
-                color = TextSecondary
-            )
-        }
     }
 }
 

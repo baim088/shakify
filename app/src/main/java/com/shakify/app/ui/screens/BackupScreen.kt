@@ -15,17 +15,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -37,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import com.shakify.app.ShakifyApp
@@ -45,7 +42,7 @@ import com.shakify.app.ui.components.ShakifyButtonVariant
 import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.ShakifyDialog
 import com.shakify.app.ui.components.ShakifyIcons
-import com.shakify.app.ui.theme.AppBackground
+import com.shakify.app.ui.components.ShakifyTopAppBar
 import com.shakify.app.ui.theme.DebtForeground
 import com.shakify.app.ui.theme.ErrorBackground
 import com.shakify.app.ui.theme.ErrorForeground
@@ -92,47 +89,24 @@ fun BackupScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = AppBackground,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            ShakifyTopAppBar(
+                title = "Backup & Restore",
+                onBack = onBack,
+                backContentDescription = "Kembali ke Pengaturan"
+            )
+        }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(ShakifyDimensions.screenPadding),
             verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceLg)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
-            ) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier.size(ShakifyDimensions.touchMin)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Kembali ke Pengaturan",
-                        tint = TextCharcoal
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Backup & Restore",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = TextCharcoal
-                    )
-                    Text(
-                        text = "Simpan dan pulihkan database lokal (.db)",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
-                    )
-                }
-            }
-
             when (operationState) {
                 is BackupOperationState.Processing -> {
                     Text(
