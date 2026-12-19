@@ -12,7 +12,7 @@ data class InventoryItemEntity(
     @ColumnInfo(name = "sealed_qty")
     val sealedQty: Int = 0,
     @ColumnInfo(name = "low_stock_threshold")
-    val lowStockThreshold: Int = 2,
+    val lowStockThreshold: Int = 1,
     @ColumnInfo(name = "is_active")
     val isActive: Boolean = true
 )

@@ -976,7 +976,7 @@ private fun RecapScreenPreview() {
                             id = 1L,
                             name = "Formula 1 Shake Mix - Dutch Chocolate (550g)",
                             sealedQty = 0,
-                            lowStockThreshold = 2
+                            lowStockThreshold = 1
                         )
                     ),
                     activeProductCount = 34,

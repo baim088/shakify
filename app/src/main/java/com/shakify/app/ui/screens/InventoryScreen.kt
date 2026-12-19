@@ -509,13 +509,13 @@ private fun InventoryScreenPreview() {
                             id = 1L,
                             name = "Formula 1 Shake Mix - Dutch Chocolate (550g)",
                             sealedQty = 3,
-                            lowStockThreshold = 2
+                            lowStockThreshold = 1
                         ),
                         InventoryItemEntity(
                             id = 2L,
                             name = "Herbal Aloe Concentrate - Original (473ml)",
                             sealedQty = 0,
-                            lowStockThreshold = 2
+                            lowStockThreshold = 1
                         )
                     ),
                     logs = emptyList(),

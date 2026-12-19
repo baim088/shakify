@@ -3,106 +3,106 @@
     {
       "key": "inv_f1_dutch_chocolate",
       "name": "Formula 1 Shake Mix - Dutch Chocolate (550g)",
-      "sealedQty": 0,
-      "lowStockThreshold": 2,
+      "sealedQty": 3,
+      "lowStockThreshold": 1,
       "isActive": true
     },
     {
       "key": "inv_f1_french_vanilla",
       "name": "Formula 1 Shake Mix - French Vanilla (550g)",
-      "sealedQty": 0,
-      "lowStockThreshold": 2,
+      "sealedQty": 3,
+      "lowStockThreshold": 1,
       "isActive": true
     },
     {
       "key": "inv_f1_wild_berry",
       "name": "Formula 1 Shake Mix - Wild Berry (550g)",
-      "sealedQty": 0,
-      "lowStockThreshold": 2,
+      "sealedQty": 3,
+      "lowStockThreshold": 1,
       "isActive": true
     },
     {
       "key": "inv_f1_cookies_cream",
       "name": "Formula 1 Shake Mix - Cookies and Cream (550g)",
-      "sealedQty": 0,
-      "lowStockThreshold": 2,
+      "sealedQty": 3,
+      "lowStockThreshold": 1,
       "isActive": true
     },
     {
       "key": "inv_f1_mint_chocolate",
       "name": "Formula 1 Shake Mix - Mint Chocolate (550g)",
-      "sealedQty": 0,
-      "lowStockThreshold": 2,
+      "sealedQty": 3,
+      "lowStockThreshold": 1,
       "isActive": true
     },
     {
       "key": "inv_f1_cafe_latte",
       "name": "Formula 1 Shake Mix - Cafe Latte (550g)",
-      "sealedQty": 0,
-      "lowStockThreshold": 2,
+      "sealedQty": 3,
+      "lowStockThreshold": 1,
       "isActive": true
     },
     {
       "key": "inv_aloe_original",
       "name": "Herbal Aloe Concentrate - Original (473ml)",
-      "sealedQty": 0,
-      "lowStockThreshold": 2,
+      "sealedQty": 3,
+      "lowStockThreshold": 1,
       "isActive": true
     },
     {
       "key": "inv_aloe_mandarin",
       "name": "Herbal Aloe Concentrate - Mandarin (473ml)",
-      "sealedQty": 0,
-      "lowStockThreshold": 2,
+      "sealedQty": 3,
+      "lowStockThreshold": 1,
       "isActive": true
     },
     {
       "key": "inv_aloe_mango",
       "name": "Herbal Aloe Concentrate - Mango (473ml)",
-      "sealedQty": 0,
-      "lowStockThreshold": 2,
+      "sealedQty": 3,
+      "lowStockThreshold": 1,
       "isActive": true
     },
     {
       "key": "inv_tea_honey_ginger",
       "name": "Herbal Concentrate - Honey Ginger (102g)",
-      "sealedQty": 0,
-      "lowStockThreshold": 2,
+      "sealedQty": 3,
+      "lowStockThreshold": 1,
       "isActive": true
     },
     {
       "key": "inv_tea_nrg_guarana",
       "name": "N.R.G. Instant Tea Raw Guarana (60g)",
-      "sealedQty": 0,
-      "lowStockThreshold": 2,
+      "sealedQty": 3,
+      "lowStockThreshold": 1,
       "isActive": true
     },
     {
       "key": "inv_tea_green_pomegranate",
       "name": "Green Tea Pomegranate (48g)",
-      "sealedQty": 0,
-      "lowStockThreshold": 2,
+      "sealedQty": 3,
+      "lowStockThreshold": 1,
       "isActive": true
     },
     {
       "key": "inv_booster_ppp",
       "name": "Personalized Protein Powder (PPP) (240g)",
-      "sealedQty": 0,
-      "lowStockThreshold": 2,
+      "sealedQty": 3,
+      "lowStockThreshold": 1,
       "isActive": true
     },
     {
       "key": "inv_booster_mixed_fiber",
       "name": "Herbalife Mixed Fiber (Apple) (210g)",
-      "sealedQty": 0,
-      "lowStockThreshold": 2,
+      "sealedQty": 3,
+      "lowStockThreshold": 1,
       "isActive": true
     },
     {
       "key": "inv_booster_collagen",
       "name": "Collagen Plus Powder (Orange) (300g)",
-      "sealedQty": 0,
-      "lowStockThreshold": 2,
+      "sealedQty": 3,
+      "lowStockThreshold": 1,
       "isActive": true
     }
   ],
@@ -112,7 +112,7 @@
       "name": "Paket Harian Lengkap",
       "category": "SERVING_MAIN",
       "subGroup": "BASE_PACKAGE",
-      "defaultPrice": 0,
+      "defaultPrice": 50000,
       "colorHex": "#2E7D32",
       "inventoryKey": null,
       "isActive": true
@@ -132,7 +132,7 @@
       "name": "Shake Satuan",
       "category": "SERVING_MAIN",
       "subGroup": "BASE_SINGLE",
-      "defaultPrice": 0,
+      "defaultPrice": 30000,
       "colorHex": "#388E3C",
       "inventoryKey": null,
       "isActive": true
@@ -282,7 +282,7 @@
       "name": "Personalized Protein Powder (PPP)",
       "category": "SERVING_ADDON",
       "subGroup": "ADDON",
-      "defaultPrice": 0,
+      "defaultPrice": 10000,
       "colorHex": "#1976D2",
       "inventoryKey": "inv_booster_ppp",
       "isActive": true
@@ -292,7 +292,7 @@
       "name": "Herbalife Mixed Fiber (Rasa Apel)",
       "category": "SERVING_ADDON",
       "subGroup": "ADDON",
-      "defaultPrice": 0,
+      "defaultPrice": 15000,
       "colorHex": "#689F38",
       "inventoryKey": "inv_booster_mixed_fiber",
       "isActive": true
@@ -302,7 +302,7 @@
       "name": "Collagen Plus Powder (Rasa Jeruk)",
       "category": "SERVING_ADDON",
       "subGroup": "ADDON",
-      "defaultPrice": 0,
+      "defaultPrice": 20000,
       "colorHex": "#F57C00",
       "inventoryKey": "inv_booster_collagen",
       "isActive": true
