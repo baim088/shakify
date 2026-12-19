@@ -105,7 +105,9 @@ fun StatusChip(
         Text(
             text = label,
             color = type.contentColor,
-            style = MaterialTheme.typography.labelMedium.tabularNumbers()
+            style = MaterialTheme.typography.labelMedium.tabularNumbers(),
+            maxLines = 1,
+            softWrap = false
         )
     }
 }

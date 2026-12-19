@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -38,6 +41,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EmojiFoodBeverage
 import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.outlined.LocalDrink
+import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.rounded.Check
@@ -234,7 +238,10 @@ private fun NewOrderFormContent(
         }
     }
     val paketLengkapProduct = remember(baseMenus) {
-        baseMenus.firstOrNull { "paket" in it.name.lowercase() }
+        baseMenus.firstOrNull { "lengkap" in it.name.lowercase() || "harian" in it.name.lowercase() }
+    }
+    val paketAntarProduct = remember(baseMenus) {
+        baseMenus.firstOrNull { "antar" in it.name.lowercase() }
     }
     val shakeSatuanProduct = remember(baseMenus) {
         baseMenus.firstOrNull { "shake" in it.name.lowercase() }
@@ -249,7 +256,14 @@ private fun NewOrderFormContent(
         activeProducts.filter { it.category == ProductCategory.SERVING_MAIN && it.subGroup == "TEA_FLAVOR" }
     }
     val addonProducts = remember(activeProducts) {
-        activeProducts.filter { it.category == ProductCategory.SERVING_ADDON }
+        activeProducts.filter {
+            it.category == ProductCategory.SERVING_ADDON && it.subGroup != "DELIVERY_FEE"
+        }
+    }
+    val deliveryFeeProduct = remember(activeProducts) {
+        activeProducts.firstOrNull {
+            it.category == ProductCategory.SERVING_ADDON && it.subGroup == "DELIVERY_FEE"
+        }
     }
     val retailProducts = remember(activeProducts) {
         activeProducts.filter { it.category == ProductCategory.RETAIL_UNIT }
@@ -261,6 +275,7 @@ private fun NewOrderFormContent(
 
     var activeTab by remember { mutableStateOf(CatalogTab.DRINK) }
     var drinkOrderType by remember { mutableStateOf(OrderType.DINE_IN) }
+    var includeDeliveryFee by remember { mutableStateOf(false) }
     var selectedBaseProduct by remember { mutableStateOf<ProductEntity?>(null) }
     var autoPromotedToPaket by remember { mutableStateOf(false) }
     var selectedShakeIce by remember { mutableStateOf(ShakeIceOption.WITH_ICE) }
@@ -322,6 +337,8 @@ private fun NewOrderFormContent(
         selectedTeaFlavor,
         selectedShakeFlavor,
         selectedShakeIce,
+        drinkOrderType,
+        includeDeliveryFee,
         addonQuantities.toMap(),
         retailQuantities.toMap(),
         customPrices.toMap(),
@@ -364,6 +381,21 @@ private fun NewOrderFormContent(
                         )
                     )
                 }
+            }
+            val hasBaseOrAddon = selectedBaseProduct != null || addonQuantities.values.any { it > 0 }
+            if (hasBaseOrAddon &&
+                drinkOrderType == OrderType.TAKE_AWAY &&
+                includeDeliveryFee &&
+                deliveryFeeProduct != null
+            ) {
+                add(
+                    OrderDraftLine(
+                        product = deliveryFeeProduct,
+                        qty = 1,
+                        unitPrice = effectivePrice(deliveryFeeProduct),
+                        variantNote = "Ongkos kirim"
+                    )
+                )
             }
             retailProducts.forEach { retail ->
                 val qty = retailQuantities[retail.id] ?: 0
@@ -564,7 +596,10 @@ private fun NewOrderFormContent(
                         OrderOptionChip(
                             label = "Di Tempat",
                             selected = drinkOrderType == OrderType.DINE_IN,
-                            onClick = { drinkOrderType = OrderType.DINE_IN },
+                            onClick = {
+                                drinkOrderType = OrderType.DINE_IN
+                                includeDeliveryFee = false
+                            },
                             modifier = Modifier.weight(1f)
                         )
                         OrderOptionChip(
@@ -572,6 +607,16 @@ private fun NewOrderFormContent(
                             selected = drinkOrderType == OrderType.TAKE_AWAY,
                             onClick = { drinkOrderType = OrderType.TAKE_AWAY },
                             modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    if (drinkOrderType == OrderType.TAKE_AWAY && deliveryFeeProduct != null) {
+                        DeliveryFeeToggleCard(
+                            product = deliveryFeeProduct,
+                            price = effectivePrice(deliveryFeeProduct),
+                            selected = includeDeliveryFee,
+                            onToggle = { includeDeliveryFee = it },
+                            onEditPrice = { priceEditTarget = deliveryFeeProduct }
                         )
                     }
 
@@ -592,6 +637,7 @@ private fun NewOrderFormContent(
                                 selectedAloeFlavor = null
                                 selectedTeaFlavor = null
                                 selectedShakeFlavor = null
+                                includeDeliveryFee = false
                             } else {
                                 val allAddonsSelected = addonProducts.isNotEmpty() &&
                                     addonProducts.all { (addonQuantities[it.id] ?: 0) > 0 }
@@ -604,6 +650,12 @@ private fun NewOrderFormContent(
                                 } else {
                                     selectedBaseProduct = base
                                     autoPromotedToPaket = false
+                                }
+                                if (base.id == paketAntarProduct?.id) {
+                                    drinkOrderType = OrderType.TAKE_AWAY
+                                    includeDeliveryFee = deliveryFeeProduct != null
+                                } else if (selectedBaseProduct?.id != paketAntarProduct?.id) {
+                                    includeDeliveryFee = false
                                 }
                                 errorMessage = null
                             }
@@ -934,7 +986,9 @@ private fun BaseMenuVisualGrid(
         Column(verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)) {
             rows.forEach { rowItems ->
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
                 ) {
                     rowItems.forEach { base ->
@@ -944,7 +998,9 @@ private fun BaseMenuVisualGrid(
                             price = effectivePrice(base),
                             selected = selected,
                             onClick = { onSelectBase(base) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
                         )
                     }
                     if (columns == 2 && rowItems.size == 1) {
@@ -966,6 +1022,7 @@ private fun BaseMenuCard(
 ) {
     val nameLower = product.name.lowercase()
     val icon: ImageVector = when {
+        "antar" in nameLower -> Icons.Outlined.LocalShipping
         "paket" in nameLower -> Icons.Outlined.LocalCafe
         "shake" in nameLower -> Icons.Outlined.LocalDrink
         "aloe" in nameLower -> Icons.Outlined.Spa
@@ -1027,7 +1084,79 @@ private fun BaseMenuCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DeliveryFeeToggleCard(
+    product: ProductEntity,
+    price: Long,
+    selected: Boolean,
+    onToggle: (Boolean) -> Unit,
+    onEditPrice: () -> Unit
+) {
+    val shape = RoundedCornerShape(ShakifyDimensions.radiusControl)
+    val containerColor = if (selected) PrimaryContainer else SurfaceWhite
+    val borderColor = if (selected) PrimaryGreen else BorderControl
+    val borderWidth = if (selected) ShakifyDimensions.focusBorderWidth else ShakifyDimensions.borderWidth
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = ShakifyDimensions.ctaMin)
+            .clip(shape)
+            .toggleable(
+                value = selected,
+                role = Role.Checkbox,
+                onValueChange = onToggle
+            )
+            .semantics {
+                val stateLabel = if (selected) "aktif" else "tidak aktif"
+                contentDescription = "${product.name}, ${formatRupiah(price)}, $stateLabel"
+            },
+        shape = shape,
+        color = containerColor,
+        border = BorderStroke(borderWidth, borderColor)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = ShakifyDimensions.spaceMd, end = ShakifyDimensions.spaceXs, top = ShakifyDimensions.spaceSm, bottom = ShakifyDimensions.spaceSm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.LocalShipping,
+                contentDescription = null,
+                tint = if (selected) PrimaryGreen else TextSecondary,
+                modifier = Modifier.size(ShakifyDimensions.iconDefault)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = product.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (selected) OnPrimaryContainer else TextCharcoal
+                )
+                Text(
+                    text = if (selected) "+${formatRupiah(price)} disertakan" else "Tambah ${formatRupiah(price)} ongkir",
+                    style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                    color = if (selected) OnPrimaryContainer else TextSecondary
+                )
+            }
+            IconButton(
+                onClick = onEditPrice,
+                modifier = Modifier.size(ShakifyDimensions.touchMin)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Edit,
+                    contentDescription = "Ubah nominal ongkos kirim",
+                    tint = if (selected) PrimaryGreen else TextSecondary
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun FlavorSwatchGrid(
     title: String,
@@ -1060,21 +1189,32 @@ private fun FlavorSwatchGrid(
                     }
                 }
             } else {
-                FlowRow(
-                    maxItemsInEachRow = 2,
-                    horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm),
-                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
-                ) {
-                    flavors.forEach { flavor ->
-                        val sealedQty = flavor.inventoryItemId?.let { inventoryById[it]?.sealedQty }
-                        FlavorChip(
-                            label = flavor.name,
-                            colorHex = flavor.colorHex,
-                            selected = selectedFlavor?.id == flavor.id,
-                            isSealedZero = sealedQty != null && sealedQty <= 0,
-                            onClick = { onSelect(flavor) },
-                            modifier = Modifier.weight(1f)
-                        )
+                val rows = flavors.chunked(2)
+                Column(verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)) {
+                    rows.forEach { rowItems ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
+                        ) {
+                            rowItems.forEach { flavor ->
+                                val sealedQty = flavor.inventoryItemId?.let { inventoryById[it]?.sealedQty }
+                                FlavorChip(
+                                    label = flavor.name,
+                                    colorHex = flavor.colorHex,
+                                    selected = selectedFlavor?.id == flavor.id,
+                                    isSealedZero = sealedQty != null && sealedQty <= 0,
+                                    onClick = { onSelect(flavor) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                            }
+                            if (rowItems.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
             }

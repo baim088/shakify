@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.heightIn
@@ -15,7 +16,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
@@ -99,22 +100,20 @@ fun FlavorChip(
                     .background(dotColor)
                     .border(1.dp, BorderControl, CircleShape)
             )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge.tabularNumbers(),
-                color = textColor,
-                modifier = Modifier.weight(1f, fill = false)
-            )
-            if (isSealedZero) {
-                StatusChip(type = StatusChipType.SEGEL_KOSONG)
-            }
-            if (selected) {
-                Icon(
-                    imageVector = Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = PrimaryGreen,
-                    modifier = Modifier.size(18.dp)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge.tabularNumbers(),
+                    color = textColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
+                if (isSealedZero) {
+                    StatusChip(type = StatusChipType.SEGEL_KOSONG)
+                }
             }
         }
     }
