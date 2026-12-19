@@ -369,11 +369,11 @@ private fun CustomerDebtCard(
                 verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
             ) {
                 ShakifyButton(
-                    text = "Bayar / Cicil",
+                    text = "Bayar",
                     onClick = onClickRecordPayment,
                     leadingIcon = ShakifyIcons.Wallet,
                     variant = ShakifyButtonVariant.PRIMARY,
-                    modifier = Modifier.weight(1.25f)
+                    modifier = Modifier.weight(1f)
                 )
                 ShakifyButton(
                     text = "Tagih WA",
@@ -416,7 +416,7 @@ private fun RecordDebtPaymentDialog(
     }
 
     ShakifyDialog(
-        title = "Bayar / Cicil (${group.customer.name})",
+        title = "Bayar (${group.customer.name})",
         onDismiss = onDismiss,
         modifier = Modifier.imePadding(),
         actions = {

@@ -556,10 +556,10 @@ private fun NewOrderFormContent(
                         horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
                     ) {
                         OrderOptionChip(
-                            label = "Minum di Tempat",
+                            label = "Di Tempat",
                             selected = drinkOrderType == OrderType.DINE_IN,
                             onClick = { drinkOrderType = OrderType.DINE_IN },
-                            modifier = Modifier.weight(1.45f)
+                            modifier = Modifier.weight(1f)
                         )
                         OrderOptionChip(
                             label = "Bungkus",
@@ -1108,16 +1108,6 @@ private fun OrderOptionChip(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (selected) {
-                Icon(
-                    imageVector = Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = PrimaryGreen,
-                    modifier = Modifier
-                        .padding(end = ShakifyDimensions.spaceXs)
-                        .size(18.dp)
-                )
-            }
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,

@@ -844,7 +844,7 @@ private fun CustomerOrderHistoryCard(details: TransactionWithDetails) {
                     )
                     Text(
                         text = when (tx.orderType) {
-                            OrderType.DINE_IN -> "Minum di Tempat"
+                            OrderType.DINE_IN -> "Di Tempat"
                             OrderType.TAKE_AWAY -> "Bungkus"
                             OrderType.RETAIL_ONLY -> "Produk Utuh"
                         },
