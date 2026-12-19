@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -59,7 +61,8 @@ import com.shakify.app.ui.components.ShakifyButtonVariant
 import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.ShakifyDialog
 import com.shakify.app.ui.components.ShakifyIcons
-import com.shakify.app.ui.components.StageCheckbox
+import com.shakify.app.ui.components.ShakifyTabItem
+import com.shakify.app.ui.components.ShakifyTabLayout
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
 import com.shakify.app.ui.components.formatRupiah
@@ -83,6 +86,11 @@ import java.time.format.DateTimeFormatter
 
 private val todayDateFormatter = DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", IndonesianLocale)
 
+private enum class TodayQueueTab {
+    ACTIVE,
+    COMPLETED
+}
+
 @Composable
 fun TodayScreen(
     state: UiState<TodayUiContent>,
@@ -91,12 +99,14 @@ fun TodayScreen(
     onOpenSettings: () -> Unit,
     onOpenUnpaid: () -> Unit,
     onOpenInventory: () -> Unit,
-    onToggleStage: (TransactionWithDetails, ServingStage, Boolean) -> Unit,
-    onMarkTakeAwayDone: (Long) -> Unit,
+    onMarkOrderDone: (Long) -> Unit,
+    onReopenOrder: (Long) -> Unit,
     onSettleTransaction: (Long, PaymentMethod) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var activeTab by remember { mutableStateOf(TodayQueueTab.ACTIVE) }
     var settleTarget by remember { mutableStateOf<TransactionWithDetails?>(null) }
+    var detailTarget by remember { mutableStateOf<TransactionWithDetails?>(null) }
     val todayFormatted = remember { LocalDate.now().format(todayDateFormatter) }
 
     Scaffold(
@@ -167,6 +177,12 @@ fun TodayScreen(
 
             is UiState.Success -> {
                 val content = state.data
+                val displayedOrders = if (activeTab == TodayQueueTab.ACTIVE) {
+                    content.activeQueue
+                } else {
+                    content.completedToday
+                }
+
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
@@ -203,73 +219,83 @@ fun TodayScreen(
                         }
                     }
 
+                    item(key = "queue_tabs") {
+                        ShakifyTabLayout(
+                            items = listOf(
+                                ShakifyTabItem(TodayQueueTab.ACTIVE, "Antrean (${content.activeQueue.size})"),
+                                ShakifyTabItem(TodayQueueTab.COMPLETED, "Selesai (${content.completedToday.size})")
+                            ),
+                            selectedValue = activeTab,
+                            onSelect = { activeTab = it },
+                            modifier = Modifier.padding(top = ShakifyDimensions.spaceXs)
+                        )
+                    }
+
                     if (content.activeQueue.isEmpty() && content.completedToday.isEmpty()) {
-                        item(key = "empty") {
+                        item(key = "empty_all") {
                             EmptyStateView(
                                 icon = Icons.AutoMirrored.Outlined.ReceiptLong,
-                                title = "Belum ada antrean aktif",
-                                description = "Catat order minuman atau kaleng utuh untuk memantau tahapan seduh Aloe, Teh, dan Shake.",
+                                title = "Belum ada pesanan hari ini",
+                                description = "Catat order minuman atau kaleng utuh untuk memantau antrean penyajian dan pembayaran hari ini.",
                                 actionLabel = "Order Baru",
                                 actionIcon = ShakifyIcons.Plus,
                                 onAction = onOpenNewOrder
                             )
                         }
-                    } else {
-                        if (content.activeQueue.isNotEmpty()) {
-                            item(key = "active_header") {
-                                Text(
-                                    text = "Antrean Saji (${content.activeQueue.size})",
-                                    style = MaterialTheme.typography.titleLarge.tabularNumbers(),
-                                    color = TextCharcoal,
-                                    modifier = Modifier.padding(top = ShakifyDimensions.spaceSm)
+                    } else if (displayedOrders.isEmpty()) {
+                        item(key = "empty_tab") {
+                            if (activeTab == TodayQueueTab.ACTIVE) {
+                                EmptyStateView(
+                                    icon = ShakifyIcons.Check,
+                                    title = "Semua pesanan sudah selesai",
+                                    description = "Pesanan yang telah diselesaikan tersimpan di tab Selesai.",
+                                    actionLabel = "Order Baru",
+                                    actionIcon = ShakifyIcons.Plus,
+                                    onAction = onOpenNewOrder
                                 )
-                            }
-                            items(
-                                items = content.activeQueue,
-                                key = { "active_${it.transaction.id}" }
-                            ) { order ->
-                                TodayOrderCard(
-                                    details = order,
-                                    onToggleStage = { stage, checked ->
-                                        onToggleStage(order, stage, checked)
-                                    },
-                                    onMarkTakeAwayDone = {
-                                        onMarkTakeAwayDone(order.transaction.id)
-                                    },
-                                    onClickSettle = { settleTarget = order }
+                            } else {
+                                EmptyStateView(
+                                    icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                                    title = "Belum ada pesanan selesai",
+                                    description = "Pesanan yang ditandai Selesai atau pembelian produk utuh akan muncul di sini."
                                 )
                             }
                         }
-
-                        if (content.completedToday.isNotEmpty()) {
-                            item(key = "done_header") {
-                                Text(
-                                    text = "Selesai Hari Ini (${content.completedToday.size})",
-                                    style = MaterialTheme.typography.titleLarge.tabularNumbers(),
-                                    color = TextCharcoal,
-                                    modifier = Modifier.padding(top = ShakifyDimensions.spaceSm)
-                                )
-                            }
-                            items(
-                                items = content.completedToday,
-                                key = { "done_${it.transaction.id}" }
-                            ) { order ->
-                                TodayOrderCard(
-                                    details = order,
-                                    onToggleStage = { stage, checked ->
-                                        onToggleStage(order, stage, checked)
-                                    },
-                                    onMarkTakeAwayDone = {
-                                        onMarkTakeAwayDone(order.transaction.id)
-                                    },
-                                    onClickSettle = { settleTarget = order }
-                                )
-                            }
+                    } else {
+                        items(
+                            items = displayedOrders,
+                            key = { "${activeTab.name}_${it.transaction.id}" }
+                        ) { order ->
+                            TodayOrderCard(
+                                details = order,
+                                onOpenDetail = { detailTarget = order },
+                                onMarkDone = { onMarkOrderDone(order.transaction.id) },
+                                onClickSettle = { settleTarget = order }
+                            )
                         }
                     }
                 }
             }
         }
+    }
+
+    detailTarget?.let { target ->
+        OrderDetailDialog(
+            details = target,
+            onDismiss = { detailTarget = null },
+            onMarkDone = {
+                onMarkOrderDone(target.transaction.id)
+                detailTarget = null
+            },
+            onReopenOrder = {
+                onReopenOrder(target.transaction.id)
+                detailTarget = null
+            },
+            onClickSettle = {
+                detailTarget = null
+                settleTarget = target
+            }
+        )
     }
 
     settleTarget?.let { target ->
@@ -531,15 +557,17 @@ private fun BerandaLowStockBanner(
 @Composable
 private fun TodayOrderCard(
     details: TransactionWithDetails,
-    onToggleStage: (ServingStage, Boolean) -> Unit,
-    onMarkTakeAwayDone: () -> Unit,
+    onOpenDetail: () -> Unit,
+    onMarkDone: () -> Unit,
     onClickSettle: () -> Unit
 ) {
     val tx = details.transaction
     val timeLabel = remember(tx.date) { formatTimeIndo(tx.date) }
-    val requiredStages = remember(details.items) { requiredStagesForItems(details.items) }
+    val primaryItem = details.items.firstOrNull()
+    val extraItemCount = (details.items.size - 1).coerceAtLeast(0)
+    val summarySubtext = remember(details.items) { buildOrderCardSubtext(details.items) }
 
-    ShakifyCard {
+    ShakifyCard(onClick = onOpenDetail) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -579,6 +607,163 @@ private fun TodayOrderCard(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)) {
+                Text(
+                    text = if (primaryItem != null) {
+                        "${primaryItem.qty}x ${primaryItem.productNameSnapshot}"
+                    } else {
+                        "Pesanan"
+                    },
+                    style = MaterialTheme.typography.titleSmall.tabularNumbers(),
+                    color = TextCharcoal
+                )
+                val highlightSummary = buildString {
+                    if (summarySubtext.isNotBlank()) append(summarySubtext)
+                    if (extraItemCount > 0) {
+                        if (isNotEmpty()) append(" • ")
+                        append("+$extraItemCount item lainnya")
+                    }
+                }
+                if (highlightSummary.isNotBlank()) {
+                    Text(
+                        text = highlightSummary,
+                        style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                        color = TextSecondary
+                    )
+                }
+                Text(
+                    text = "Lihat detail pesanan",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = PrimaryGreen
+                )
+            }
+
+            HorizontalDivider(thickness = ShakifyDimensions.borderWidth, color = BorderSubtle)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.padding(end = ShakifyDimensions.spaceSm)) {
+                    Text(
+                        text = "Total",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                    RupiahText(
+                        amount = tx.totalAmount,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm),
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
+                ) {
+                    if (tx.paymentStatus != PaymentStatus.PAID) {
+                        ShakifyButton(
+                            text = "Bayar",
+                            onClick = onClickSettle,
+                            leadingIcon = ShakifyIcons.Wallet,
+                            variant = ShakifyButtonVariant.SECONDARY
+                        )
+                    }
+                    if (!tx.isServingDone) {
+                        ShakifyButton(
+                            text = "Selesai",
+                            onClick = onMarkDone,
+                            leadingIcon = ShakifyIcons.Check,
+                            variant = ShakifyButtonVariant.PRIMARY
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OrderDetailDialog(
+    details: TransactionWithDetails,
+    onDismiss: () -> Unit,
+    onMarkDone: () -> Unit,
+    onReopenOrder: () -> Unit,
+    onClickSettle: () -> Unit
+) {
+    val tx = details.transaction
+    val timeLabel = remember(tx.date) { formatTimeIndo(tx.date) }
+
+    ShakifyDialog(
+        title = "Detail Pesanan",
+        onDismiss = onDismiss,
+        actions = {
+            ShakifyButton(
+                text = "Tutup",
+                onClick = onDismiss,
+                variant = ShakifyButtonVariant.SECONDARY,
+                modifier = Modifier.weight(1f)
+            )
+            if (tx.paymentStatus != PaymentStatus.PAID) {
+                ShakifyButton(
+                    text = "Bayar",
+                    onClick = onClickSettle,
+                    leadingIcon = ShakifyIcons.Wallet,
+                    variant = ShakifyButtonVariant.PRIMARY,
+                    modifier = Modifier.weight(1f)
+                )
+            } else if (!tx.isServingDone) {
+                ShakifyButton(
+                    text = "Selesai",
+                    onClick = onMarkDone,
+                    leadingIcon = ShakifyIcons.Check,
+                    variant = ShakifyButtonVariant.PRIMARY,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 380.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = details.customer.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextCharcoal
+                    )
+                    Text(
+                        text = "Pukul $timeLabel",
+                        style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                        color = TextSecondary
+                    )
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs),
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
+                ) {
+                    if (tx.orderType == OrderType.TAKE_AWAY) {
+                        StatusChip(type = StatusChipType.BUNGKUS)
+                    }
+                    when (tx.paymentStatus) {
+                        PaymentStatus.PAID -> StatusChip(type = StatusChipType.LUNAS)
+                        PaymentStatus.PARTIAL -> StatusChip(type = StatusChipType.CICIL)
+                        PaymentStatus.UNPAID -> StatusChip(type = StatusChipType.KASBON)
+                    }
+                }
+            }
+
+            HorizontalDivider(thickness = ShakifyDimensions.borderWidth, color = BorderSubtle)
+
+            Column(verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)) {
                 details.items.forEach { item ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -606,47 +791,10 @@ private fun TodayOrderCard(
                         RupiahText(
                             amount = item.unitPrice * item.qty,
                             style = MaterialTheme.typography.titleSmall,
-                            color = TextSecondary
+                            color = TextCharcoal
                         )
                     }
                 }
-            }
-
-            if (tx.orderType == OrderType.DINE_IN) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm),
-                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
-                ) {
-                    if (requiredStages.contains(ServingStage.ALOE)) {
-                        StageCheckbox(
-                            label = "Aloe",
-                            checked = tx.serveAloe,
-                            onCheckedChange = { onToggleStage(ServingStage.ALOE, it) }
-                        )
-                    }
-                    if (requiredStages.contains(ServingStage.TEA)) {
-                        StageCheckbox(
-                            label = "Teh",
-                            checked = tx.serveTea,
-                            onCheckedChange = { onToggleStage(ServingStage.TEA, it) }
-                        )
-                    }
-                    if (requiredStages.contains(ServingStage.SHAKE)) {
-                        StageCheckbox(
-                            label = "Shake",
-                            checked = tx.serveShake,
-                            onCheckedChange = { onToggleStage(ServingStage.SHAKE, it) }
-                        )
-                    }
-                }
-            } else if (tx.orderType == OrderType.TAKE_AWAY && !tx.isServingDone) {
-                ShakifyButton(
-                    text = "Selesai",
-                    onClick = onMarkTakeAwayDone,
-                    leadingIcon = ShakifyIcons.Check,
-                    variant = ShakifyButtonVariant.PRIMARY,
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
 
             HorizontalDivider(thickness = ShakifyDimensions.borderWidth, color = BorderSubtle)
@@ -656,28 +804,43 @@ private fun TodayOrderCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = "Total",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
-                    )
-                    RupiahText(
-                        amount = tx.totalAmount,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                }
-                if (tx.paymentStatus != PaymentStatus.PAID) {
-                    ShakifyButton(
-                        text = "Bayar",
-                        onClick = onClickSettle,
-                        leadingIcon = ShakifyIcons.Wallet,
-                        variant = ShakifyButtonVariant.SECONDARY
-                    )
-                }
+                Text(
+                    text = "Total Tagihan",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TextSecondary
+                )
+                RupiahText(
+                    amount = tx.totalAmount,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = PrimaryGreen
+                )
+            }
+
+            if (tx.isServingDone && tx.orderType != OrderType.RETAIL_ONLY) {
+                ShakifyButton(
+                    text = "Kembalikan ke Antrean",
+                    onClick = onReopenOrder,
+                    leadingIcon = ShakifyIcons.RefreshCw,
+                    variant = ShakifyButtonVariant.GHOST,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
     }
+}
+
+private fun buildOrderCardSubtext(items: List<TransactionItemEntity>): String {
+    val firstNote = items.firstOrNull()?.variantNote.orEmpty().trim()
+    if (firstNote.isBlank()) return ""
+    // Keep only concise flavor/ice highlights on the card surface.
+    val parts = firstNote.split(",")
+        .map { it.trim() }
+        .filter { part ->
+            part.startsWith("Rasa:", ignoreCase = true) ||
+                part.startsWith("Shake:", ignoreCase = true) ||
+                part.startsWith("Varian", ignoreCase = true)
+        }
+    return (if (parts.isNotEmpty()) parts.take(2).joinToString(" • ") else firstNote)
 }
 
 @Composable
@@ -722,7 +885,6 @@ private fun QuickSettleDialog(
             onClick = { onSelectMethod(PaymentMethod.TRANSFER) },
             leadingIcon = ShakifyIcons.Check,
             variant = ShakifyButtonVariant.SECONDARY,
-            isCta = true,
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -740,7 +902,7 @@ private fun TodayScreenPreview() {
         totalAmount = 45000L,
         paidAmount = 0L,
         paymentStatus = PaymentStatus.UNPAID,
-        serveAloe = true,
+        serveAloe = false,
         serveTea = false,
         serveShake = false,
         isServingDone = false
@@ -783,8 +945,8 @@ private fun TodayScreenPreview() {
             onOpenSettings = {},
             onOpenUnpaid = {},
             onOpenInventory = {},
-            onToggleStage = { _, _, _ -> },
-            onMarkTakeAwayDone = {},
+            onMarkOrderDone = {},
+            onReopenOrder = {},
             onSettleTransaction = { _, _ -> }
         )
     }

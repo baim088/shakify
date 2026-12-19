@@ -165,8 +165,8 @@ fun ShakifyRoot(
                         onOpenSettings = { navController.navigate(SETTINGS_ROUTE) },
                         onOpenUnpaid = { navigateToTab(ShakifyTab.BELUM_BAYAR) },
                         onOpenInventory = { navController.navigate(SETTINGS_INVENTORY_ROUTE) },
-                        onToggleStage = todayViewModel::toggleServingStage,
-                        onMarkTakeAwayDone = todayViewModel::markTakeAwayDone,
+                        onMarkOrderDone = todayViewModel::markTakeAwayDone,
+                        onReopenOrder = todayViewModel::reopenOrderServing,
                         onSettleTransaction = todayViewModel::settleTransactionToday
                     )
                 }

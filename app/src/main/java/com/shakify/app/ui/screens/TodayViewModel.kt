@@ -179,6 +179,12 @@ class TodayViewModel(
         }
     }
 
+    fun reopenOrderServing(transactionId: Long) {
+        viewModelScope.launch {
+            orderRepository.reopenOrderServing(transactionId)
+        }
+    }
+
     fun settleTransactionToday(transactionId: Long, method: PaymentMethod) {
         viewModelScope.launch {
             orderRepository.settleTransactionToday(transactionId, method)
