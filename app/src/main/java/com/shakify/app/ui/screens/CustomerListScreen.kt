@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -30,11 +31,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +51,7 @@ import com.shakify.app.ui.UiState
 import com.shakify.app.ui.components.EmptyStateView
 import com.shakify.app.ui.components.ErrorStateView
 import com.shakify.app.ui.components.LoadingStateView
+import com.shakify.app.ui.components.MultiContactPickerDialog
 import com.shakify.app.ui.components.RupiahText
 import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
@@ -55,6 +60,7 @@ import com.shakify.app.ui.components.ShakifyDialog
 import com.shakify.app.ui.components.ShakifyIcons
 import com.shakify.app.ui.components.ShakifyTextField
 import com.shakify.app.ui.components.ShakifyTopAppBar
+import com.shakify.app.ui.components.ShakifyTopBarAction
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
 import com.shakify.app.ui.theme.DebtForeground
@@ -65,6 +71,7 @@ import com.shakify.app.ui.theme.ShakifyTheme
 import com.shakify.app.ui.theme.TextCharcoal
 import com.shakify.app.ui.theme.TextSecondary
 import com.shakify.app.ui.theme.tabularNumbers
+import kotlinx.coroutines.launch
 
 @Composable
 fun CustomerListScreen(
@@ -83,16 +90,36 @@ fun CustomerListScreen(
         onSuccess: (Long) -> Unit,
         onError: (String) -> Unit
     ) -> Unit,
+    onImportCustomers: (
+        contacts: List<Pair<String, String>>,
+        onSuccess: (Int) -> Unit,
+        onError: (String) -> Unit
+    ) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
+    var showContactPickerDialog by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            ShakifyTopAppBar(title = "Pelanggan")
+            ShakifyTopAppBar(
+                title = "Pelanggan",
+                actions = {
+                    if (state is UiState.Success) {
+                        ShakifyTopBarAction(
+                            text = "Kontak",
+                            icon = Icons.Outlined.Contacts,
+                            onClick = { showContactPickerDialog = true }
+                        )
+                    }
+                }
+            )
         },
         floatingActionButton = {
             if (state is UiState.Success) {
@@ -235,6 +262,10 @@ fun CustomerListScreen(
         CustomerFormDialog(
             existingCustomer = null,
             onDismiss = { showAddDialog = false },
+            onOpenMultiContactImport = {
+                showAddDialog = false
+                showContactPickerDialog = true
+            },
             onSave = { name, phone, fav, heightCm, targetWeightKg, onDone, onError ->
                 onSaveCustomer(
                     null,
@@ -247,6 +278,31 @@ fun CustomerListScreen(
                         onDone()
                         showAddDialog = false
                         onSelectCustomer(savedId)
+                    },
+                    onError
+                )
+            }
+        )
+    }
+
+    if (showContactPickerDialog && state is UiState.Success) {
+        MultiContactPickerDialog(
+            registeredNormalizedPhones = state.data.registeredNormalizedPhones,
+            onDismiss = { showContactPickerDialog = false },
+            onConfirmImport = { contacts, onDone, onError ->
+                onImportCustomers(
+                    contacts,
+                    { addedCount ->
+                        onDone(addedCount)
+                        showContactPickerDialog = false
+                        scope.launch {
+                            val msg = if (addedCount > 0) {
+                                "$addedCount pelanggan ditambahkan dari kontak."
+                            } else {
+                                "Semua kontak yang dipilih sudah terdaftar."
+                            }
+                            snackbarHostState.showSnackbar(msg)
+                        }
                     },
                     onError
                 )
@@ -322,6 +378,7 @@ private fun CustomerRowCard(
 fun CustomerFormDialog(
     existingCustomer: CustomerEntity?,
     onDismiss: () -> Unit,
+    onOpenMultiContactImport: (() -> Unit)? = null,
     onSave: (
         name: String,
         phone: String,
@@ -402,6 +459,15 @@ fun CustomerFormDialog(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
         ) {
+            if (existingCustomer == null && onOpenMultiContactImport != null) {
+                ShakifyButton(
+                    text = "Pilih Banyak dari Kontak HP",
+                    onClick = onOpenMultiContactImport,
+                    leadingIcon = Icons.Outlined.Contacts,
+                    variant = ShakifyButtonVariant.SECONDARY,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             ShakifyTextField(
                 value = name,
                 onValueChange = {

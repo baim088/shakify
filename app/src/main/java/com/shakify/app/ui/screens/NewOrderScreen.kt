@@ -1,5 +1,8 @@
 package com.shakify.app.ui.screens
 
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EmojiFoodBeverage
 import androidx.compose.material.icons.outlined.LocalCafe
@@ -57,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -92,6 +97,7 @@ import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
 import com.shakify.app.ui.components.formatRupiah
 import com.shakify.app.ui.components.formatStockCount
+import com.shakify.app.util.PhoneContactLoader
 import com.shakify.app.ui.theme.BorderControl
 import com.shakify.app.ui.theme.BorderSubtle
 import com.shakify.app.ui.theme.DebtBackground
@@ -1336,12 +1342,32 @@ private fun CustomerPickerOrAddDialog(
     onSelectCustomer: (Long) -> Unit,
     onCreateQuickCustomer: (String, String, String, (Long) -> Unit, (String) -> Unit) -> Unit
 ) {
+    val context = LocalContext.current
     var addMode by remember { mutableStateOf(initialAddMode) }
     var searchQuery by remember { mutableStateOf("") }
     var newName by remember { mutableStateOf("") }
     var newPhone by remember { mutableStateOf("") }
     var newFav by remember { mutableStateOf("") }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    val contactPickLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val uri = result.data?.data
+        if (result.resultCode == Activity.RESULT_OK && uri != null) {
+            runCatching { PhoneContactLoader.readSinglePickedContact(context, uri) }
+                .onSuccess { entry ->
+                    if (entry != null) {
+                        if (entry.name.isNotBlank()) newName = entry.name
+                        if (entry.phone.isNotBlank()) newPhone = entry.phone
+                        errorMsg = null
+                    }
+                }
+                .onFailure {
+                    errorMsg = "Gagal membaca kontak yang dipilih."
+                }
+        }
+    }
 
     val filtered = remember(customers, searchQuery) {
         val q = searchQuery.trim().lowercase()
@@ -1391,6 +1417,19 @@ private fun CustomerPickerOrAddDialog(
         }
     ) {
         if (addMode) {
+            ShakifyButton(
+                text = "Isi dari Kontak HP",
+                onClick = {
+                    runCatching {
+                        contactPickLauncher.launch(PhoneContactLoader.createSinglePhonePickIntent())
+                    }.onFailure {
+                        errorMsg = "Aplikasi kontak tidak tersedia di perangkat ini."
+                    }
+                },
+                leadingIcon = Icons.Outlined.Contacts,
+                variant = ShakifyButtonVariant.SECONDARY,
+                modifier = Modifier.fillMaxWidth()
+            )
             ShakifyTextField(
                 value = newName,
                 onValueChange = {

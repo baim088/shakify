@@ -212,7 +212,8 @@ fun ShakifyRoot(
                         onSelectCustomer = { customerId ->
                             navController.navigate("pelanggan/$customerId")
                         },
-                        onSaveCustomer = customerViewModel::saveCustomer
+                        onSaveCustomer = customerViewModel::saveCustomer,
+                        onImportCustomers = customerViewModel::importCustomers
                     )
                 }
                 composable(
