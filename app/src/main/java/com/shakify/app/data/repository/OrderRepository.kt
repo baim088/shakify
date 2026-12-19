@@ -174,6 +174,17 @@ class OrderRepository(
         )
     }
 
+    suspend fun reopenOrderServing(transactionId: Long) {
+        val current = transactionDao.getById(transactionId) ?: return
+        transactionDao.updateServingStages(
+            id = transactionId,
+            serveAloe = current.serveAloe,
+            serveTea = current.serveTea,
+            serveShake = current.serveShake,
+            isServingDone = false
+        )
+    }
+
     suspend fun settleTransactionToday(
         transactionId: Long,
         method: PaymentMethod

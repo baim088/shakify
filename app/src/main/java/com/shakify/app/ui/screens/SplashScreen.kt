@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,10 +22,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.shakify.app.R
-import com.shakify.app.ui.theme.ShakifyColors
-import com.shakify.app.ui.theme.ShakifySpacing
-import com.shakify.app.ui.theme.ShakifyTextStyles
+import com.shakify.app.ui.theme.AppBackground
+import com.shakify.app.ui.theme.ShakifyDimensions
 import com.shakify.app.ui.theme.ShakifyTheme
+import com.shakify.app.ui.theme.TextSecondary
 
 @Composable
 fun SplashScreen(
@@ -33,10 +34,10 @@ fun SplashScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(ShakifyColors.Background)
+            .background(AppBackground)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(ShakifySpacing.space6),
+            .padding(ShakifyDimensions.spaceXl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -46,17 +47,17 @@ fun SplashScreen(
             contentScale = ContentScale.Fit,
             modifier = Modifier.sizeIn(maxWidth = 220.dp, maxHeight = 260.dp)
         )
-        Spacer(modifier = Modifier.height(ShakifySpacing.space4))
+        Spacer(modifier = Modifier.height(ShakifyDimensions.spaceLg))
         Text(
             text = "Catatan Harian Rumah Sehat",
-            style = ShakifyTextStyles.supporting,
-            color = ShakifyColors.TextSecondary,
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
             textAlign = TextAlign.Center
         )
     }
 }
 
-@Preview(showBackground = true, widthDp = 360, fontScale = 1.3f)
+@Preview(showBackground = true, widthDp = 320, fontScale = 1.3f)
 @Composable
 private fun SplashScreenPreview() {
     ShakifyTheme {

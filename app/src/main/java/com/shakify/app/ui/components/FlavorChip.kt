@@ -15,9 +15,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,15 +30,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
-import com.shakify.app.ui.theme.ShakifyColors
-import com.shakify.app.ui.theme.ShakifyRadius
-import com.shakify.app.ui.theme.ShakifySpacing
-import com.shakify.app.ui.theme.ShakifyTextStyles
+import com.shakify.app.ui.theme.BorderControl
+import com.shakify.app.ui.theme.BorderSubtle
+import com.shakify.app.ui.theme.DisabledBackground
+import com.shakify.app.ui.theme.DisabledText
+import com.shakify.app.ui.theme.OnPrimaryContainer
+import com.shakify.app.ui.theme.PrimaryContainer
+import com.shakify.app.ui.theme.PrimaryGreen
+import com.shakify.app.ui.theme.ShakifyDimensions
 import com.shakify.app.ui.theme.ShakifyTheme
+import com.shakify.app.ui.theme.SurfaceWhite
+import com.shakify.app.ui.theme.TextCharcoal
+import com.shakify.app.ui.theme.tabularNumbers
 
 @Composable
 fun FlavorChip(
@@ -47,20 +55,21 @@ fun FlavorChip(
     modifier: Modifier = Modifier,
     isSealedZero: Boolean = false
 ) {
-    val containerColor = if (selected) ShakifyColors.PrimarySoft else ShakifyColors.Surface
+    val containerColor = if (selected) PrimaryContainer else SurfaceWhite
     val borderStroke = if (selected) {
-        BorderStroke(1.5.dp, ShakifyColors.Primary)
+        BorderStroke(ShakifyDimensions.focusBorderWidth, PrimaryGreen)
     } else {
-        BorderStroke(1.dp, ShakifyColors.Border)
+        BorderStroke(ShakifyDimensions.borderWidth, BorderControl)
     }
-    val textColor = if (selected) ShakifyColors.PrimaryStrong else ShakifyColors.TextPrimary
+    val textColor = if (selected) OnPrimaryContainer else TextCharcoal
     val dotColor = parseCatalogColor(colorHex)
+    val shape = RoundedCornerShape(ShakifyDimensions.radiusControl)
 
     Surface(
         modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(ShakifyRadius.pill))
+            .defaultMinSize(minWidth = ShakifyDimensions.touchMin, minHeight = ShakifyDimensions.touchMin)
+            .heightIn(min = ShakifyDimensions.touchMin)
+            .clip(shape)
             .toggleable(
                 value = selected,
                 role = Role.Checkbox,
@@ -68,42 +77,112 @@ fun FlavorChip(
             )
             .semantics {
                 val stockNote = if (isSealedZero) ", segel 0" else ""
-                contentDescription = "$label$stockNote"
+                val selectedNote = if (selected) ", dipilih" else ""
+                contentDescription = "$label$stockNote$selectedNote"
             },
-        shape = RoundedCornerShape(ShakifyRadius.pill),
+        shape = shape,
         color = containerColor,
         border = borderStroke
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = ShakifySpacing.space4, vertical = ShakifySpacing.space2),
+            modifier = Modifier.padding(
+                horizontal = ShakifyDimensions.spaceMd,
+                vertical = ShakifyDimensions.spaceSm
+            ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
+            horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
         ) {
             Box(
                 modifier = Modifier
                     .size(12.dp)
                     .clip(CircleShape)
                     .background(dotColor)
-                    .border(1.dp, ShakifyColors.Border, CircleShape)
+                    .border(1.dp, BorderControl, CircleShape)
             )
             Text(
                 text = label,
-                style = ShakifyTextStyles.button.copy(
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-                ),
-                color = textColor
+                style = MaterialTheme.typography.labelLarge.tabularNumbers(),
+                color = textColor,
+                modifier = Modifier.weight(1f, fill = false)
             )
             if (isSealedZero) {
-                Text(
-                    text = "Segel 0",
-                    style = ShakifyTextStyles.navLabel.copy(fontFeatureSettings = "tnum"),
-                    color = ShakifyColors.Warning,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(ShakifyRadius.pill))
-                        .background(ShakifyColors.WarningSoft)
-                        .padding(horizontal = ShakifySpacing.space2, vertical = 2.dp)
+                StatusChip(type = StatusChipType.SEGEL_KOSONG)
+            }
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = PrimaryGreen,
+                    modifier = Modifier.size(18.dp)
                 )
             }
+        }
+    }
+}
+
+@Composable
+fun QuantityStepper(
+    qty: Int,
+    itemName: String,
+    onIncrement: () -> Unit,
+    onDecrement: () -> Unit,
+    modifier: Modifier = Modifier,
+    minQty: Int = 0,
+    maxQty: Int? = null
+) {
+    val canDecrement = qty > minQty
+    val canIncrement = maxQty == null || qty < maxQty
+
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
+    ) {
+        IconButton(
+            onClick = onDecrement,
+            enabled = canDecrement,
+            modifier = Modifier
+                .size(ShakifyDimensions.touchMin)
+                .clip(RoundedCornerShape(ShakifyDimensions.radiusChip))
+                .background(if (canDecrement) SurfaceWhite else DisabledBackground)
+                .border(
+                    ShakifyDimensions.borderWidth,
+                    if (canDecrement) BorderControl else BorderSubtle,
+                    RoundedCornerShape(ShakifyDimensions.radiusChip)
+                )
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Remove,
+                contentDescription = "Kurangi $itemName",
+                tint = if (canDecrement) PrimaryGreen else DisabledText
+            )
+        }
+        Text(
+            text = qty.toString(),
+            style = MaterialTheme.typography.titleSmall.tabularNumbers(),
+            color = TextCharcoal,
+            modifier = Modifier
+                .padding(horizontal = ShakifyDimensions.spaceSm)
+                .semantics { contentDescription = "Jumlah $itemName: $qty" }
+        )
+        IconButton(
+            onClick = onIncrement,
+            enabled = canIncrement,
+            modifier = Modifier
+                .size(ShakifyDimensions.touchMin)
+                .clip(RoundedCornerShape(ShakifyDimensions.radiusChip))
+                .background(if (canIncrement) PrimaryContainer else DisabledBackground)
+                .border(
+                    ShakifyDimensions.borderWidth,
+                    if (canIncrement) PrimaryGreen else BorderSubtle,
+                    RoundedCornerShape(ShakifyDimensions.radiusChip)
+                )
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = "Tambah $itemName",
+                tint = if (canIncrement) PrimaryGreen else DisabledText
+            )
         }
     }
 }
@@ -116,101 +195,82 @@ fun AddonQuantityChip(
     unitPrice: Long,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    priceNote: String? = null
 ) {
     val selected = qty > 0
-    val containerColor = if (selected) ShakifyColors.PrimarySoft else ShakifyColors.Surface
+    val containerColor = if (selected) PrimaryContainer else SurfaceWhite
     val borderStroke = if (selected) {
-        BorderStroke(1.5.dp, ShakifyColors.Primary)
+        BorderStroke(ShakifyDimensions.focusBorderWidth, PrimaryGreen)
     } else {
-        BorderStroke(1.dp, ShakifyColors.Border)
+        BorderStroke(ShakifyDimensions.borderWidth, BorderSubtle)
     }
     val dotColor = parseCatalogColor(colorHex)
+    val shape = RoundedCornerShape(ShakifyDimensions.radiusCard)
 
     Surface(
         modifier = modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(ShakifyRadius.pill)),
-        shape = RoundedCornerShape(ShakifyRadius.pill),
+            .fillMaxWidthMinTouch()
+            .clip(shape),
+        shape = shape,
         color = containerColor,
-        border = borderStroke,
-        onClick = { if (qty == 0) onIncrement() }
+        border = borderStroke
     ) {
         Row(
-            modifier = Modifier.padding(start = ShakifySpacing.space4, end = ShakifySpacing.space2, top = 4.dp, bottom = 4.dp),
+            modifier = Modifier.padding(
+                horizontal = ShakifyDimensions.spaceMd,
+                vertical = ShakifyDimensions.spaceSm
+            ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
+            horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
         ) {
             Box(
                 modifier = Modifier
                     .size(12.dp)
                     .clip(CircleShape)
                     .background(dotColor)
-                    .border(1.dp, ShakifyColors.Border, CircleShape)
+                    .border(1.dp, BorderControl, CircleShape)
             )
-            Text(
-                text = if (unitPrice > 0L) "$label (${formatRupiah(unitPrice)})" else label,
-                style = ShakifyTextStyles.button.copy(fontFeatureSettings = "tnum"),
-                color = if (selected) ShakifyColors.PrimaryStrong else ShakifyColors.TextPrimary,
-                modifier = Modifier.weight(1f, fill = false)
-            )
-            if (selected) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    IconButton(
-                        onClick = onDecrement,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Remove,
-                            contentDescription = "Kurangi $label",
-                            tint = ShakifyColors.PrimaryStrong
-                        )
-                    }
-                    Text(
-                        text = qty.toString(),
-                        style = ShakifyTextStyles.button.copy(fontFeatureSettings = "tnum"),
-                        color = ShakifyColors.PrimaryStrong
-                    )
-                    IconButton(
-                        onClick = onIncrement,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = "Tambah $label",
-                            tint = ShakifyColors.PrimaryStrong
-                        )
-                    }
-                }
+            androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (selected) OnPrimaryContainer else TextCharcoal
+                )
+                Text(
+                    text = priceNote ?: formatRupiah(unitPrice),
+                    style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                    color = if (selected) OnPrimaryContainer else com.shakify.app.ui.theme.TextSecondary
+                )
             }
+            QuantityStepper(
+                qty = qty,
+                itemName = label,
+                onIncrement = onIncrement,
+                onDecrement = onDecrement
+            )
         }
     }
 }
 
+private fun Modifier.fillMaxWidthMinTouch(): Modifier = this.heightIn(min = ShakifyDimensions.touchMin)
+
 fun parseCatalogColor(hex: String): Color = try {
     Color(hex.toColorInt())
 } catch (_: IllegalArgumentException) {
-    ShakifyColors.Primary
+    PrimaryGreen
 }
 
-@Preview(showBackground = true, fontScale = 1.3f, widthDp = 360)
+@Preview(showBackground = true, widthDp = 320, fontScale = 1.3f)
 @Composable
 private fun FlavorChipPreview() {
     ShakifyTheme {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            FlavorChip(
-                label = "Dutch Chocolate",
-                colorHex = "#5D4037",
-                selected = true,
-                isSealedZero = true,
-                onClick = {}
-            )
-        }
+        FlavorChip(
+            label = "Dutch Chocolate",
+            colorHex = "#5D4037",
+            selected = true,
+            isSealedZero = true,
+            onClick = {}
+        )
     }
 }

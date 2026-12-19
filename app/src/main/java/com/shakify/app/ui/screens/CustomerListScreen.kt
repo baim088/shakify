@@ -1,18 +1,16 @@
 package com.shakify.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,32 +20,29 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.outlined.Contacts
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.PersonAdd
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -56,16 +51,27 @@ import com.shakify.app.ui.UiState
 import com.shakify.app.ui.components.EmptyStateView
 import com.shakify.app.ui.components.ErrorStateView
 import com.shakify.app.ui.components.LoadingStateView
+import com.shakify.app.ui.components.MultiContactPickerDialog
 import com.shakify.app.ui.components.RupiahText
 import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
+import com.shakify.app.ui.components.ShakifyCard
+import com.shakify.app.ui.components.ShakifyDialog
+import com.shakify.app.ui.components.ShakifyIcons
+import com.shakify.app.ui.components.ShakifyTextField
+import com.shakify.app.ui.components.ShakifyTopAppBar
+import com.shakify.app.ui.components.ShakifyTopBarAction
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
-import com.shakify.app.ui.theme.ShakifyColors
-import com.shakify.app.ui.theme.ShakifyRadius
-import com.shakify.app.ui.theme.ShakifySpacing
-import com.shakify.app.ui.theme.ShakifyTextStyles
+import com.shakify.app.ui.theme.DebtForeground
+import com.shakify.app.ui.theme.OnPrimary
+import com.shakify.app.ui.theme.PrimaryGreen
+import com.shakify.app.ui.theme.ShakifyDimensions
 import com.shakify.app.ui.theme.ShakifyTheme
+import com.shakify.app.ui.theme.TextCharcoal
+import com.shakify.app.ui.theme.TextSecondary
+import com.shakify.app.ui.theme.tabularNumbers
+import kotlinx.coroutines.launch
 
 @Composable
 fun CustomerListScreen(
@@ -84,30 +90,61 @@ fun CustomerListScreen(
         onSuccess: (Long) -> Unit,
         onError: (String) -> Unit
     ) -> Unit,
+    onImportCustomers: (
+        contacts: List<Pair<String, String>>,
+        onSuccess: (Int) -> Unit,
+        onError: (String) -> Unit
+    ) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
-    var showAddSheet by remember { mutableStateOf(false) }
+    var showAddDialog by remember { mutableStateOf(false) }
+    var showContactPickerDialog by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = ShakifyColors.Background,
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        topBar = {
+            ShakifyTopAppBar(
+                title = "Pelanggan",
+                actions = {
+                    if (state is UiState.Success) {
+                        ShakifyTopBarAction(
+                            text = "Kontak",
+                            icon = Icons.Outlined.Contacts,
+                            onClick = { showContactPickerDialog = true }
+                        )
+                    }
+                }
+            )
+        },
         floatingActionButton = {
             if (state is UiState.Success) {
                 ExtendedFloatingActionButton(
-                    onClick = { showAddSheet = true },
-                    shape = RoundedCornerShape(ShakifyRadius.pill),
-                    containerColor = ShakifyColors.PrimaryStrong,
-                    contentColor = ShakifyColors.OnAccent,
+                    onClick = { showAddDialog = true },
+                    shape = RoundedCornerShape(ShakifyDimensions.radiusControl),
+                    containerColor = PrimaryGreen,
+                    contentColor = OnPrimary,
+                    elevation = FloatingActionButtonDefaults.elevation(
+                        defaultElevation = 2.dp,
+                        pressedElevation = 2.dp,
+                        focusedElevation = 2.dp,
+                        hoveredElevation = 2.dp
+                    ),
+                    modifier = Modifier.heightIn(min = ShakifyDimensions.ctaMin),
                     icon = {
                         Icon(
-                            imageVector = Icons.Rounded.PersonAdd,
+                            imageVector = ShakifyIcons.UserPlus,
                             contentDescription = null
                         )
                     },
                     text = {
                         Text(
                             text = "Pelanggan Baru",
-                            style = ShakifyTextStyles.button
+                            style = MaterialTheme.typography.labelLarge
                         )
                     }
                 )
@@ -120,10 +157,8 @@ fun CustomerListScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(horizontal = ShakifySpacing.space5, vertical = ShakifySpacing.space4)
+                        .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    CustomerListHeader()
-                    Spacer(modifier = Modifier.height(ShakifySpacing.space4))
                     LoadingStateView(message = "Memuat daftar pelanggan...")
                 }
             }
@@ -133,10 +168,8 @@ fun CustomerListScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(horizontal = ShakifySpacing.space5, vertical = ShakifySpacing.space4)
+                        .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    CustomerListHeader()
-                    Spacer(modifier = Modifier.height(ShakifySpacing.space4))
                     ErrorStateView(message = state.message, onRetry = onRetry)
                 }
             }
@@ -148,53 +181,41 @@ fun CustomerListScreen(
                         .fillMaxSize()
                         .padding(innerPadding),
                     contentPadding = PaddingValues(
-                        start = ShakifySpacing.space5,
-                        end = ShakifySpacing.space5,
-                        top = ShakifySpacing.space4,
-                        bottom = 96.dp
+                        start = ShakifyDimensions.screenPadding,
+                        end = ShakifyDimensions.screenPadding,
+                        top = ShakifyDimensions.screenPadding,
+                        bottom = 88.dp
                     ),
-                    verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
                 ) {
-                    item(key = "header") {
-                        CustomerListHeader(totalCount = content.totalCustomerCount)
-                    }
-
                     if (content.totalCustomerCount > 0) {
                         item(key = "search") {
-                            OutlinedTextField(
+                            ShakifyTextField(
                                 value = searchQuery,
                                 onValueChange = onSearchQueryChange,
-                                label = { Text("Cari nama atau nomor WA") },
+                                label = "Cari pelanggan",
+                                placeholder = "Ketik nama atau nomor WA",
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Rounded.Search,
+                                        imageVector = Icons.Outlined.Search,
                                         contentDescription = null,
-                                        tint = ShakifyColors.TextMuted
+                                        tint = TextSecondary
                                     )
                                 },
-                                trailingIcon = {
-                                    if (searchQuery.isNotEmpty()) {
+                                trailingIcon = if (searchQuery.isNotEmpty()) {
+                                    {
                                         IconButton(
                                             onClick = { onSearchQueryChange("") },
-                                            modifier = Modifier.size(48.dp)
+                                            modifier = Modifier.size(ShakifyDimensions.touchMin)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Close,
                                                 contentDescription = "Hapus pencarian",
-                                                tint = ShakifyColors.TextSecondary
+                                                tint = TextSecondary
                                             )
                                         }
                                     }
-                                },
-                                singleLine = true,
-                                shape = RoundedCornerShape(ShakifyRadius.small),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = ShakifyColors.Primary,
-                                    unfocusedBorderColor = ShakifyColors.Border
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 52.dp)
+                                } else null
                             )
                         }
                     }
@@ -202,18 +223,18 @@ fun CustomerListScreen(
                     if (content.totalCustomerCount == 0) {
                         item(key = "empty_all") {
                             EmptyStateView(
-                                icon = Icons.Rounded.Group,
+                                icon = Icons.Outlined.Group,
                                 title = "Belum ada data pelanggan",
                                 description = "Tambahkan profil pelanggan untuk menyimpan nomor WhatsApp, catatan rasa favorit, dan progres timbang badan.",
                                 actionLabel = "Tambah Pelanggan",
-                                actionIcon = Icons.Rounded.PersonAdd,
-                                onAction = { showAddSheet = true }
+                                actionIcon = ShakifyIcons.UserPlus,
+                                onAction = { showAddDialog = true }
                             )
                         }
                     } else if (content.items.isEmpty()) {
                         item(key = "empty_search") {
                             EmptyStateView(
-                                icon = Icons.Rounded.Search,
+                                icon = Icons.Outlined.Search,
                                 title = "Pelanggan tidak ditemukan",
                                 description = "Tidak ada pelanggan yang cocok dengan kata kunci \"$searchQuery\".",
                                 actionLabel = "Reset Pencarian",
@@ -237,10 +258,14 @@ fun CustomerListScreen(
         }
     }
 
-    if (showAddSheet) {
-        CustomerFormSheet(
+    if (showAddDialog) {
+        CustomerFormDialog(
             existingCustomer = null,
-            onDismiss = { showAddSheet = false },
+            onDismiss = { showAddDialog = false },
+            onOpenMultiContactImport = {
+                showAddDialog = false
+                showContactPickerDialog = true
+            },
             onSave = { name, phone, fav, heightCm, targetWeightKg, onDone, onError ->
                 onSaveCustomer(
                     null,
@@ -251,7 +276,7 @@ fun CustomerListScreen(
                     targetWeightKg,
                     { savedId ->
                         onDone()
-                        showAddSheet = false
+                        showAddDialog = false
                         onSelectCustomer(savedId)
                     },
                     onError
@@ -259,26 +284,29 @@ fun CustomerListScreen(
             }
         )
     }
-}
 
-@Composable
-private fun CustomerListHeader(totalCount: Int? = null) {
-    Column {
-        Text(
-            text = "Pelanggan",
-            style = ShakifyTextStyles.pageTitle,
-            color = ShakifyColors.TextPrimary
-        )
-        Spacer(modifier = Modifier.height(ShakifySpacing.space1))
-        val subtitle = if (totalCount != null && totalCount > 0) {
-            "$totalCount pelanggan terdaftar, ketuk nama untuk detail & timbang"
-        } else {
-            "Profil pelanggan, riwayat order, dan timbang badan"
-        }
-        Text(
-            text = subtitle,
-            style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-            color = ShakifyColors.TextSecondary
+    if (showContactPickerDialog && state is UiState.Success) {
+        MultiContactPickerDialog(
+            registeredNormalizedPhones = state.data.registeredNormalizedPhones,
+            onDismiss = { showContactPickerDialog = false },
+            onConfirmImport = { contacts, onDone, onError ->
+                onImportCustomers(
+                    contacts,
+                    { addedCount ->
+                        onDone(addedCount)
+                        showContactPickerDialog = false
+                        scope.launch {
+                            val msg = if (addedCount > 0) {
+                                "$addedCount pelanggan ditambahkan dari kontak."
+                            } else {
+                                "Semua kontak yang dipilih sudah terdaftar."
+                            }
+                            snackbarHostState.showSnackbar(msg)
+                        }
+                    },
+                    onError
+                )
+            }
         )
     }
 }
@@ -289,56 +317,50 @@ private fun CustomerRowCard(
     onClick: () -> Unit
 ) {
     val customer = item.customer
-    Card(
+    ShakifyCard(
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 60.dp),
-        shape = RoundedCornerShape(ShakifyRadius.card),
-        colors = CardDefaults.cardColors(containerColor = ShakifyColors.Surface),
-        border = BorderStroke(1.dp, ShakifyColors.Border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        modifier = Modifier.heightIn(min = ShakifyDimensions.touchMin)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = ShakifySpacing.space4, vertical = ShakifySpacing.space3),
+                .padding(ShakifyDimensions.cardPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+            horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
         ) {
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space1)
+                verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
             ) {
                 Text(
                     text = customer.name,
-                    style = ShakifyTextStyles.cardTitle,
-                    color = ShakifyColors.TextPrimary
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextCharcoal
                 )
                 if (customer.phone.isNotBlank()) {
                     Text(
                         text = customer.phone,
-                        style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-                        color = ShakifyColors.TextSecondary
+                        style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                        color = TextSecondary
                     )
                 }
                 if (customer.favoriteNote.isNotBlank()) {
                     Text(
                         text = "Favorit: ${customer.favoriteNote}",
-                        style = ShakifyTextStyles.supporting,
-                        color = ShakifyColors.PrimaryStrong
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = PrimaryGreen
                     )
                 }
                 if (item.unpaidAmount > 0L) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
+                        horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
                     ) {
                         StatusChip(type = StatusChipType.KASBON)
                         RupiahText(
                             amount = item.unpaidAmount,
-                            style = ShakifyTextStyles.supporting,
-                            color = ShakifyColors.Error
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = DebtForeground
                         )
                     }
                 }
@@ -346,17 +368,17 @@ private fun CustomerRowCard(
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,
                 contentDescription = "Buka detail ${customer.name}",
-                tint = ShakifyColors.TextMuted
+                tint = TextSecondary
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CustomerFormSheet(
+fun CustomerFormDialog(
     existingCustomer: CustomerEntity?,
     onDismiss: () -> Unit,
+    onOpenMultiContactImport: (() -> Unit)? = null,
     onSave: (
         name: String,
         phone: String,
@@ -367,7 +389,6 @@ fun CustomerFormSheet(
         onError: (String) -> Unit
     ) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var name by remember { mutableStateOf(existingCustomer?.name.orEmpty()) }
     var phone by remember { mutableStateOf(existingCustomer?.phone.orEmpty()) }
     var favoriteNote by remember { mutableStateOf(existingCustomer?.favoriteNote.orEmpty()) }
@@ -377,151 +398,138 @@ fun CustomerFormSheet(
     var targetWeightText by remember {
         mutableStateOf(existingCustomer?.targetWeightKg?.let { formatDecimalInput(it) }.orEmpty())
     }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var heightError by remember { mutableStateOf<String?>(null) }
+    var targetError by remember { mutableStateOf<String?>(null) }
+    var submitError by remember { mutableStateOf<String?>(null) }
     var isSaving by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = ShakifyColors.Surface,
-        shape = RoundedCornerShape(topStart = ShakifyRadius.modal, topEnd = ShakifyRadius.modal)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = ShakifySpacing.space5)
-                .padding(bottom = ShakifySpacing.space5),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (existingCustomer == null) "Tambah Pelanggan" else "Edit Profil Pelanggan",
-                    style = ShakifyTextStyles.sectionTitle,
-                    color = ShakifyColors.TextPrimary
-                )
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Tutup form pelanggan",
-                        tint = ShakifyColors.TextSecondary
-                    )
-                }
-            }
-
-            OutlinedTextField(
-                value = name,
-                onValueChange = {
-                    name = it
-                    errorMsg = null
-                },
-                label = { Text("Nama pelanggan (wajib)") },
-                singleLine = true,
-                shape = RoundedCornerShape(ShakifyRadius.small),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = phone,
-                onValueChange = { phone = it },
-                label = { Text("Nomor WhatsApp (misal 0812...)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                singleLine = true,
-                shape = RoundedCornerShape(ShakifyRadius.small),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = favoriteNote,
-                onValueChange = { favoriteNote = it },
-                label = { Text("Catatan rasa favorit (opsional)") },
-                singleLine = true,
-                shape = RoundedCornerShape(ShakifyRadius.small),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
-            ) {
-                OutlinedTextField(
-                    value = heightText,
-                    onValueChange = { heightText = sanitizeDecimalInput(it) },
-                    label = { Text("Tinggi (cm)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    shape = RoundedCornerShape(ShakifyRadius.small),
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = targetWeightText,
-                    onValueChange = { targetWeightText = sanitizeDecimalInput(it) },
-                    label = { Text("Target (kg)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    shape = RoundedCornerShape(ShakifyRadius.small),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            errorMsg?.let { msg ->
-                Text(
-                    text = msg,
-                    style = ShakifyTextStyles.supporting,
-                    color = ShakifyColors.Error,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(ShakifyRadius.small))
-                        .background(ShakifyColors.ErrorSoft)
-                        .padding(ShakifySpacing.space3)
-                )
-            }
-
+    ShakifyDialog(
+        title = if (existingCustomer == null) "Tambah Pelanggan" else "Edit Profil Pelanggan",
+        onDismiss = onDismiss,
+        modifier = Modifier.imePadding(),
+        actions = {
             ShakifyButton(
-                text = if (isSaving) "Menyimpan..." else "Simpan Pelanggan",
+                text = "Batal",
+                onClick = onDismiss,
+                variant = ShakifyButtonVariant.SECONDARY,
+                modifier = Modifier.weight(1f)
+            )
+            ShakifyButton(
+                text = if (isSaving) "Menyimpan..." else "Simpan",
                 onClick = {
                     val trimmedName = name.trim()
                     val parsedHeight = parseOptionalDouble(heightText)
                     val parsedTarget = parseOptionalDouble(targetWeightText)
-                    when {
-                        trimmedName.isEmpty() -> {
-                            errorMsg = "Nama pelanggan wajib diisi."
-                        }
-                        heightText.isNotBlank() && (parsedHeight == null || parsedHeight <= 0.0) -> {
-                            errorMsg = "Tinggi badan tidak valid."
-                        }
-                        targetWeightText.isNotBlank() && (parsedTarget == null || parsedTarget <= 0.0) -> {
-                            errorMsg = "Target berat badan tidak valid."
-                        }
-                        else -> {
-                            isSaving = true
-                            errorMsg = null
-                            onSave(
-                                trimmedName,
-                                phone.trim(),
-                                favoriteNote.trim(),
-                                parsedHeight,
-                                parsedTarget,
-                                { isSaving = false },
-                                { err ->
-                                    isSaving = false
-                                    errorMsg = err
-                                }
-                            )
-                        }
+                    nameError = if (trimmedName.isEmpty()) "Masukkan nama pelanggan." else null
+                    heightError = if (heightText.isNotBlank() && (parsedHeight == null || parsedHeight <= 0.0)) {
+                        "Tinggi badan tidak valid."
+                    } else null
+                    targetError = if (targetWeightText.isNotBlank() && (parsedTarget == null || parsedTarget <= 0.0)) {
+                        "Target berat badan tidak valid."
+                    } else null
+
+                    if (nameError == null && heightError == null && targetError == null) {
+                        isSaving = true
+                        submitError = null
+                        onSave(
+                            trimmedName,
+                            phone.trim(),
+                            favoriteNote.trim(),
+                            parsedHeight,
+                            parsedTarget,
+                            { isSaving = false },
+                            { err ->
+                                isSaving = false
+                                submitError = err
+                            }
+                        )
                     }
                 },
                 enabled = !isSaving,
-                leadingIcon = Icons.Rounded.Check,
+                leadingIcon = ShakifyIcons.Check,
                 variant = ShakifyButtonVariant.PRIMARY,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.weight(1f)
             )
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
+        ) {
+            if (existingCustomer == null && onOpenMultiContactImport != null) {
+                ShakifyButton(
+                    text = "Pilih Banyak dari Kontak HP",
+                    onClick = onOpenMultiContactImport,
+                    leadingIcon = Icons.Outlined.Contacts,
+                    variant = ShakifyButtonVariant.SECONDARY,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            ShakifyTextField(
+                value = name,
+                onValueChange = {
+                    name = it
+                    nameError = null
+                },
+                label = "Nama pelanggan",
+                placeholder = "Contoh: Ibu Maya",
+                errorText = nameError
+            )
+            ShakifyTextField(
+                value = phone,
+                onValueChange = { phone = it },
+                label = "Nomor WhatsApp (opsional)",
+                placeholder = "08123456789",
+                isNumeric = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
+            )
+            ShakifyTextField(
+                value = favoriteNote,
+                onValueChange = { favoriteNote = it },
+                label = "Catatan menu favorit (opsional)",
+                placeholder = "Shake Cookies + PPP 1 scoop"
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
+            ) {
+                ShakifyTextField(
+                    value = heightText,
+                    onValueChange = {
+                        heightText = sanitizeDecimalInput(it)
+                        heightError = null
+                    },
+                    label = "Tinggi (cm)",
+                    placeholder = "158",
+                    isNumeric = true,
+                    errorText = heightError,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1f)
+                )
+                ShakifyTextField(
+                    value = targetWeightText,
+                    onValueChange = {
+                        targetWeightText = sanitizeDecimalInput(it)
+                        targetError = null
+                    },
+                    label = "Target (kg)",
+                    placeholder = "55",
+                    isNumeric = true,
+                    errorText = targetError,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            if (!submitError.isNullOrBlank()) {
+                Text(
+                    text = submitError.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = com.shakify.app.ui.theme.ErrorForeground
+                )
+            }
         }
     }
 }
@@ -551,7 +559,7 @@ private fun formatDecimalInput(value: Double): String {
     return if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
 }
 
-@Preview(showBackground = true, widthDp = 360, fontScale = 1.3f)
+@Preview(showBackground = true, widthDp = 320, fontScale = 1.3f)
 @Composable
 private fun CustomerListScreenPreview() {
     ShakifyTheme {

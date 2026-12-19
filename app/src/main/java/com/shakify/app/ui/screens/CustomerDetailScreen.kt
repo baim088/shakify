@@ -1,9 +1,7 @@
 package com.shakify.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,12 +10,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,30 +25,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.MonitorWeight
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.MonitorWeight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,12 +47,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -82,28 +70,42 @@ import com.shakify.app.ui.components.LoadingStateView
 import com.shakify.app.ui.components.RupiahText
 import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
+import com.shakify.app.ui.components.ShakifyCard
+import com.shakify.app.ui.components.ShakifyDialog
+import com.shakify.app.ui.components.ShakifyIcons
+import com.shakify.app.ui.components.ShakifyTabItem
+import com.shakify.app.ui.components.ShakifyTabLayout
+import com.shakify.app.ui.components.ShakifyTextField
+import com.shakify.app.ui.components.ShakifyTopAppBar
+import com.shakify.app.ui.components.ShakifyTopBarAction
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
-import com.shakify.app.ui.theme.ShakifyColors
-import com.shakify.app.ui.theme.ShakifyRadius
-import com.shakify.app.ui.theme.ShakifySpacing
-import com.shakify.app.ui.theme.ShakifyTextStyles
+import com.shakify.app.ui.components.formatChartDateIndo
+import com.shakify.app.ui.components.formatDateTimeIndo
+import com.shakify.app.ui.components.formatDecimalId
+import com.shakify.app.ui.components.formatWeightKg
+import com.shakify.app.ui.theme.BorderSubtle
+import com.shakify.app.ui.theme.DebtBackground
+import com.shakify.app.ui.theme.DebtForeground
+import com.shakify.app.ui.theme.ErrorForeground
+import com.shakify.app.ui.theme.OnPrimaryContainer
+import com.shakify.app.ui.theme.PrimaryContainer
+import com.shakify.app.ui.theme.PrimaryGreen
+import com.shakify.app.ui.theme.SecondaryGreen
+import com.shakify.app.ui.theme.ShakifyDimensions
 import com.shakify.app.ui.theme.ShakifyTheme
+import com.shakify.app.ui.theme.SurfaceVariant
+import com.shakify.app.ui.theme.SurfaceWhite
+import com.shakify.app.ui.theme.TextCharcoal
+import com.shakify.app.ui.theme.TextSecondary
+import com.shakify.app.ui.theme.tabularNumbers
 import com.shakify.app.util.WhatsAppIntent
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 private enum class CustomerDetailTab {
     ORDERS,
     PROGRESS
 }
-
-private val detailLocale = Locale("in", "ID")
-private val detailDateFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", detailLocale)
-private val chartDateFormatter = DateTimeFormatter.ofPattern("dd/MM", detailLocale)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -141,13 +143,32 @@ fun CustomerDetailScreen(
     val scope = rememberCoroutineScope()
 
     var activeSubTab by remember { mutableStateOf(CustomerDetailTab.PROGRESS) }
-    var showEditCustomerSheet by remember { mutableStateOf(false) }
-    var showAddMeasurementSheet by remember { mutableStateOf(false) }
+    var showEditCustomerDialog by remember { mutableStateOf(false) }
+    var showAddMeasurementDialog by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<BodyMeasurementEntity?>(null) }
+
+    val topBarTitle = (state as? UiState.Success)?.data?.customer?.name ?: "Detail Pelanggan"
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = ShakifyColors.Background,
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            ShakifyTopAppBar(
+                title = topBarTitle,
+                onBack = onBack,
+                backContentDescription = "Kembali ke daftar pelanggan",
+                actions = {
+                    if (state is UiState.Success) {
+                        ShakifyTopBarAction(
+                            text = "Edit",
+                            icon = ShakifyIcons.Pencil,
+                            onClick = { showEditCustomerDialog = true }
+                        )
+                    }
+                }
+            )
+        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
         when (state) {
@@ -156,10 +177,8 @@ fun CustomerDetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(horizontal = ShakifySpacing.space5, vertical = ShakifySpacing.space4)
+                        .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    DetailTopBar(title = "Detail Pelanggan", onBack = onBack)
-                    Spacer(modifier = Modifier.height(ShakifySpacing.space4))
                     LoadingStateView(message = "Memuat detail pelanggan...")
                 }
             }
@@ -169,10 +188,8 @@ fun CustomerDetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(horizontal = ShakifySpacing.space5, vertical = ShakifySpacing.space4)
+                        .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    DetailTopBar(title = "Detail Pelanggan", onBack = onBack)
-                    Spacer(modifier = Modifier.height(ShakifySpacing.space4))
                     ErrorStateView(message = state.message, onRetry = onRetry)
                 }
             }
@@ -185,27 +202,9 @@ fun CustomerDetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
-                    contentPadding = PaddingValues(
-                        horizontal = ShakifySpacing.space5,
-                        vertical = ShakifySpacing.space4
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                    contentPadding = PaddingValues(ShakifyDimensions.screenPadding),
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
                 ) {
-                    item(key = "topbar") {
-                        DetailTopBar(
-                            title = customer.name,
-                            onBack = onBack,
-                            trailingAction = {
-                                ShakifyButton(
-                                    text = "Edit",
-                                    onClick = { showEditCustomerSheet = true },
-                                    leadingIcon = Icons.Rounded.Edit,
-                                    variant = ShakifyButtonVariant.SECONDARY
-                                )
-                            }
-                        )
-                    }
-
                     item(key = "profile_card") {
                         CustomerProfileSummaryCard(
                             customer = customer,
@@ -214,41 +213,35 @@ fun CustomerDetailScreen(
                     }
 
                     item(key = "subtabs") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
-                        ) {
-                            DetailSubTabPill(
-                                label = "Progres Timbang",
-                                selected = activeSubTab == CustomerDetailTab.PROGRESS,
-                                onClick = { activeSubTab = CustomerDetailTab.PROGRESS },
-                                modifier = Modifier.weight(1f)
-                            )
-                            DetailSubTabPill(
-                                label = "Riwayat Order (${content.transactions.size})",
-                                selected = activeSubTab == CustomerDetailTab.ORDERS,
-                                onClick = { activeSubTab = CustomerDetailTab.ORDERS },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
+                        ShakifyTabLayout(
+                            items = listOf(
+                                ShakifyTabItem(CustomerDetailTab.PROGRESS, "Progres Timbang"),
+                                ShakifyTabItem(
+                                    CustomerDetailTab.ORDERS,
+                                    "Riwayat Order (${content.transactions.size})"
+                                )
+                            ),
+                            selectedValue = activeSubTab,
+                            onSelect = { activeSubTab = it }
+                        )
                     }
 
                     if (activeSubTab == CustomerDetailTab.PROGRESS) {
                         item(key = "progress_actions") {
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2),
-                                verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
+                                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm),
+                                verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
                             ) {
                                 ShakifyButton(
-                                    text = "Timbang Baru",
-                                    onClick = { showAddMeasurementSheet = true },
-                                    leadingIcon = Icons.Rounded.Add,
+                                    text = "Timbang",
+                                    onClick = { showAddMeasurementDialog = true },
+                                    leadingIcon = ShakifyIcons.Scale,
                                     variant = ShakifyButtonVariant.PRIMARY,
                                     modifier = Modifier.weight(1f)
                                 )
                                 ShakifyButton(
-                                    text = "Share WA",
+                                    text = "Bagikan WA",
                                     onClick = {
                                         val latest = content.latestMeasurement ?: return@ShakifyButton
                                         val msg = WhatsAppIntent.buildWeightProgressMessage(
@@ -272,9 +265,9 @@ fun CustomerDetailScreen(
                                         }
                                     },
                                     enabled = content.latestMeasurement != null,
-                                    leadingIcon = Icons.AutoMirrored.Rounded.Send,
+                                    leadingIcon = ShakifyIcons.Share2,
                                     variant = ShakifyButtonVariant.WHATSAPP,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1.2f)
                                 )
                             }
                         }
@@ -282,12 +275,12 @@ fun CustomerDetailScreen(
                         if (content.measurements.isEmpty()) {
                             item(key = "empty_measurements") {
                                 EmptyStateView(
-                                    icon = Icons.Rounded.MonitorWeight,
+                                    icon = Icons.Outlined.MonitorWeight,
                                     title = "Belum ada catatan timbang",
-                                    description = "Catat berat badan dan komposisi tubuh pelanggan untuk memantau grafik perkembangan dan membagikan hasil ke WhatsApp.",
-                                    actionLabel = "Input Timbang Pertama",
-                                    actionIcon = Icons.Rounded.Add,
-                                    onAction = { showAddMeasurementSheet = true }
+                                    description = "Catat berat badan dan komposisi tubuh pelanggan untuk memantau grafik tren dan membagikan hasil ke WhatsApp.",
+                                    actionLabel = "Timbang Pertama",
+                                    actionIcon = ShakifyIcons.Scale,
+                                    onAction = { showAddMeasurementDialog = true }
                                 )
                             }
                         } else {
@@ -303,8 +296,8 @@ fun CustomerDetailScreen(
                             item(key = "history_header") {
                                 Text(
                                     text = "Riwayat Timbang (${content.measurements.size})",
-                                    style = ShakifyTextStyles.sectionTitle,
-                                    color = ShakifyColors.TextPrimary
+                                    style = MaterialTheme.typography.titleLarge.tabularNumbers(),
+                                    color = TextCharcoal
                                 )
                             }
                             items(
@@ -321,7 +314,7 @@ fun CustomerDetailScreen(
                         if (content.transactions.isEmpty()) {
                             item(key = "empty_orders") {
                                 EmptyStateView(
-                                    icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                                    icon = Icons.AutoMirrored.Outlined.ReceiptLong,
                                     title = "Belum ada riwayat order",
                                     description = "Order yang dicatat atas nama ${customer.name} di tab Hari Ini akan tampil di sini."
                                 )
@@ -337,10 +330,10 @@ fun CustomerDetailScreen(
                     }
                 }
 
-                if (showEditCustomerSheet) {
-                    CustomerFormSheet(
+                if (showEditCustomerDialog) {
+                    CustomerFormDialog(
                         existingCustomer = customer,
-                        onDismiss = { showEditCustomerSheet = false },
+                        onDismiss = { showEditCustomerDialog = false },
                         onSave = { name, phone, fav, heightCm, targetWeightKg, onDone, onError ->
                             onUpdateCustomer(
                                 customer.id,
@@ -351,7 +344,7 @@ fun CustomerDetailScreen(
                                 targetWeightKg,
                                 {
                                     onDone()
-                                    showEditCustomerSheet = false
+                                    showEditCustomerDialog = false
                                     scope.launch {
                                         snackbarHostState.showSnackbar("Profil pelanggan diperbarui.")
                                     }
@@ -362,10 +355,10 @@ fun CustomerDetailScreen(
                     )
                 }
 
-                if (showAddMeasurementSheet) {
-                    AddMeasurementSheet(
+                if (showAddMeasurementDialog) {
+                    AddMeasurementDialog(
                         customerName = customer.name,
-                        onDismiss = { showAddMeasurementSheet = false },
+                        onDismiss = { showAddMeasurementDialog = false },
                         onSave = { weightKg, bodyFat, visceralFat, waterPct, muscleMass, metabolicAge, note, onDone, onError ->
                             onAddMeasurement(
                                 customer.id,
@@ -378,7 +371,7 @@ fun CustomerDetailScreen(
                                 note,
                                 {
                                     onDone()
-                                    showAddMeasurementSheet = false
+                                    showAddMeasurementDialog = false
                                     scope.launch {
                                         snackbarHostState.showSnackbar("Hasil timbang berhasil disimpan.")
                                     }
@@ -393,24 +386,16 @@ fun CustomerDetailScreen(
     }
 
     deleteTarget?.let { target ->
-        AlertDialog(
-            onDismissRequest = { deleteTarget = null },
-            containerColor = ShakifyColors.Surface,
-            title = {
-                Text(
-                    text = "Hapus Catatan Timbang?",
-                    style = ShakifyTextStyles.sectionTitle,
-                    color = ShakifyColors.TextPrimary
+        ShakifyDialog(
+            title = "Hapus Catatan Timbang?",
+            onDismiss = { deleteTarget = null },
+            actions = {
+                ShakifyButton(
+                    text = "Batal",
+                    onClick = { deleteTarget = null },
+                    variant = ShakifyButtonVariant.SECONDARY,
+                    modifier = Modifier.weight(1f)
                 )
-            },
-            text = {
-                Text(
-                    text = "Data berat badan ${formatKg(target.weightKg)} kg akan dihapus dari riwayat pelanggan.",
-                    style = ShakifyTextStyles.body,
-                    color = ShakifyColors.TextSecondary
-                )
-            },
-            confirmButton = {
                 ShakifyButton(
                     text = "Hapus",
                     onClick = {
@@ -419,48 +404,17 @@ fun CustomerDetailScreen(
                         }
                         deleteTarget = null
                     },
-                    variant = ShakifyButtonVariant.DESTRUCTIVE
-                )
-            },
-            dismissButton = {
-                ShakifyButton(
-                    text = "Batal",
-                    onClick = { deleteTarget = null },
-                    variant = ShakifyButtonVariant.SECONDARY
+                    variant = ShakifyButtonVariant.DESTRUCTIVE,
+                    modifier = Modifier.weight(1f)
                 )
             }
-        )
-    }
-}
-
-@Composable
-private fun DetailTopBar(
-    title: String,
-    onBack: () -> Unit,
-    trailingAction: (@Composable () -> Unit)? = null
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
-    ) {
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier.size(48.dp)
         ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Kembali ke daftar pelanggan",
-                tint = ShakifyColors.TextPrimary
+            Text(
+                text = "Data berat badan ${formatWeightKg(target.weightKg)} akan dihapus dari riwayat pelanggan.",
+                style = MaterialTheme.typography.bodyLarge.tabularNumbers(),
+                color = TextSecondary
             )
         }
-        Text(
-            text = title,
-            style = ShakifyTextStyles.pageTitle,
-            color = ShakifyColors.TextPrimary,
-            modifier = Modifier.weight(1f)
-        )
-        trailingAction?.invoke()
     }
 }
 
@@ -470,53 +424,47 @@ private fun CustomerProfileSummaryCard(
     customer: CustomerEntity,
     totalUnpaid: Long
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(ShakifyRadius.card),
-        colors = CardDefaults.cardColors(containerColor = ShakifyColors.Surface),
-        border = BorderStroke(1.dp, ShakifyColors.Border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
+    ShakifyCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(ShakifySpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
+                .padding(ShakifyDimensions.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
         ) {
             Text(
                 text = if (customer.phone.isNotBlank()) "WhatsApp: ${customer.phone}" else "Nomor WhatsApp belum diisi",
-                style = ShakifyTextStyles.body.copy(fontFeatureSettings = "tnum"),
-                color = ShakifyColors.TextSecondary
+                style = MaterialTheme.typography.bodyLarge.tabularNumbers(),
+                color = TextSecondary
             )
             if (customer.favoriteNote.isNotBlank()) {
                 Text(
                     text = "Favorit: ${customer.favoriteNote}",
-                    style = ShakifyTextStyles.supporting,
-                    color = ShakifyColors.PrimaryStrong,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OnPrimaryContainer,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(ShakifyRadius.small))
-                        .background(ShakifyColors.PrimarySoft)
-                        .padding(ShakifySpacing.space3)
+                        .clip(RoundedCornerShape(ShakifyDimensions.radiusChip))
+                        .background(PrimaryContainer)
+                        .padding(ShakifyDimensions.spaceMd)
                 )
             }
             if (customer.heightCm != null || customer.targetWeightKg != null) {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space3),
-                    verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space1)
+                    horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd),
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
                 ) {
                     customer.heightCm?.let { h ->
                         Text(
-                            text = "Tinggi: ${formatKg(h)} cm",
-                            style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-                            color = ShakifyColors.TextSecondary
+                            text = "Tinggi: ${formatDecimalId(h)} cm",
+                            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                            color = TextSecondary
                         )
                     }
                     customer.targetWeightKg?.let { t ->
                         Text(
-                            text = "Target: ${formatKg(t)} kg",
-                            style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-                            color = ShakifyColors.TextSecondary
+                            text = "Target: ${formatWeightKg(t)}",
+                            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                            color = TextSecondary
                         )
                     }
                 }
@@ -525,50 +473,20 @@ private fun CustomerProfileSummaryCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(ShakifyRadius.small))
-                        .background(ShakifyColors.ErrorSoft)
-                        .padding(ShakifySpacing.space3),
+                        .clip(RoundedCornerShape(ShakifyDimensions.radiusChip))
+                        .background(DebtBackground)
+                        .padding(ShakifyDimensions.spaceMd),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     StatusChip(type = StatusChipType.KASBON)
                     RupiahText(
                         amount = totalUnpaid,
-                        style = ShakifyTextStyles.cardTitle,
-                        color = ShakifyColors.Error
+                        style = MaterialTheme.typography.titleMedium,
+                        color = DebtForeground
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun DetailSubTabPill(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(ShakifyRadius.pill),
-        color = if (selected) ShakifyColors.PrimarySoft else ShakifyColors.Surface,
-        border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) ShakifyColors.Primary else ShakifyColors.Border
-        ),
-        modifier = modifier.heightIn(min = 48.dp)
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = ShakifySpacing.space3, vertical = ShakifySpacing.space2)
-        ) {
-            Text(
-                text = label,
-                style = ShakifyTextStyles.button,
-                color = if (selected) ShakifyColors.PrimaryStrong else ShakifyColors.TextPrimary
-            )
         }
     }
 }
@@ -578,76 +496,74 @@ private fun WeightProgressSummaryCards(content: CustomerDetailContent) {
     val latest = content.latestMeasurement ?: return
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+        horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
     ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(ShakifyRadius.card))
-                .background(ShakifyColors.PastelPeach)
-                .border(1.dp, ShakifyColors.Border, RoundedCornerShape(ShakifyRadius.card))
-                .padding(ShakifySpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space1)
-        ) {
-            Text(
-                text = "Berat Terakhir",
-                style = ShakifyTextStyles.supporting,
-                color = ShakifyColors.TextSecondary
-            )
-            Text(
-                text = "${formatKg(latest.weightKg)} kg",
-                style = ShakifyTextStyles.nominal,
-                color = ShakifyColors.TextPrimary
-            )
-            content.deltaFromPrevious?.let { diff ->
-                val sign = if (diff > 0) "+" else ""
+        ShakifyCard(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.padding(ShakifyDimensions.cardPadding),
+                verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
+            ) {
                 Text(
-                    text = "$sign${formatKg(diff)} kg dari sebelumnya",
-                    style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-                    color = if (diff <= 0.0) ShakifyColors.Success else ShakifyColors.Warning
+                    text = "Berat Terakhir",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
                 )
+                Text(
+                    text = formatWeightKg(latest.weightKg),
+                    style = MaterialTheme.typography.headlineSmall.tabularNumbers(),
+                    color = TextCharcoal
+                )
+                content.deltaFromPrevious?.let { diff ->
+                    val sign = if (diff > 0) "+" else ""
+                    Text(
+                        text = "$sign${formatWeightKg(diff)} dari sebelumnya",
+                        style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                        color = TextSecondary
+                    )
+                }
             }
         }
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(ShakifyRadius.card))
-                .background(ShakifyColors.PastelMint)
-                .border(1.dp, ShakifyColors.Border, RoundedCornerShape(ShakifyRadius.card))
-                .padding(ShakifySpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space1)
-        ) {
-            if (content.deltaFromFirst != null) {
-                val sign = if (content.deltaFromFirst > 0) "+" else ""
-                Text(
-                    text = "Total Progres",
-                    style = ShakifyTextStyles.supporting,
-                    color = ShakifyColors.TextSecondary
-                )
-                Text(
-                    text = "$sign${formatKg(content.deltaFromFirst)} kg",
-                    style = ShakifyTextStyles.nominal,
-                    color = if (content.deltaFromFirst <= 0.0) ShakifyColors.Success else ShakifyColors.Warning
-                )
-            } else {
-                Text(
-                    text = "BMI",
-                    style = ShakifyTextStyles.supporting,
-                    color = ShakifyColors.TextSecondary
-                )
-                Text(
-                    text = content.bmi?.let { formatKg(it) } ?: "Belum ada tinggi",
-                    style = if (content.bmi != null) ShakifyTextStyles.nominal else ShakifyTextStyles.supporting,
-                    color = ShakifyColors.TextPrimary
-                )
-            }
-            if (content.deltaFromFirst != null && content.bmi != null) {
-                Text(
-                    text = "BMI: ${formatKg(content.bmi)}",
-                    style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-                    color = ShakifyColors.TextSecondary
-                )
+        ShakifyCard(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.padding(ShakifyDimensions.cardPadding),
+                verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
+            ) {
+                if (content.deltaFromFirst != null) {
+                    val sign = if (content.deltaFromFirst > 0) "+" else ""
+                    Text(
+                        text = "Selisih Awal",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                    Text(
+                        text = "$sign${formatWeightKg(content.deltaFromFirst)}",
+                        style = MaterialTheme.typography.headlineSmall.tabularNumbers(),
+                        color = TextCharcoal
+                    )
+                } else {
+                    Text(
+                        text = "BMI",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                    Text(
+                        text = content.bmi?.let { formatDecimalId(it) } ?: "Belum dicatat",
+                        style = if (content.bmi != null) {
+                            MaterialTheme.typography.headlineSmall.tabularNumbers()
+                        } else {
+                            MaterialTheme.typography.bodyMedium
+                        },
+                        color = TextCharcoal
+                    )
+                }
+                if (content.deltaFromFirst != null) {
+                    Text(
+                        text = content.bmi?.let { "BMI: ${formatDecimalId(it)}" } ?: "Tinggi belum diisi",
+                        style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                        color = TextSecondary
+                    )
+                }
             }
         }
     }
@@ -658,30 +574,36 @@ private fun WeightTrendChartCard(
     measurementsChronological: List<BodyMeasurementEntity>,
     targetWeightKg: Double?
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(ShakifyRadius.card),
-        colors = CardDefaults.cardColors(containerColor = ShakifyColors.Surface),
-        border = BorderStroke(1.dp, ShakifyColors.Border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    val summaryDescription = if (measurementsChronological.size >= 2) {
+        val firstW = formatWeightKg(measurementsChronological.first().weightKg)
+        val lastW = formatWeightKg(measurementsChronological.last().weightKg)
+        "Grafik tren berat badan dari $firstW hingga $lastW untuk ${measurementsChronological.size} kali timbang"
+    } else {
+        "Grafik tren berat badan membutuhkan minimal 2 data timbang"
+    }
+
+    ShakifyCard(
+        modifier = Modifier.semantics(mergeDescendants = false) {
+            contentDescription = summaryDescription
+        }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(ShakifySpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                .padding(ShakifyDimensions.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
         ) {
             Text(
                 text = "Grafik Tren Berat Badan (kg)",
-                style = ShakifyTextStyles.cardTitle,
-                color = ShakifyColors.TextPrimary
+                style = MaterialTheme.typography.titleSmall,
+                color = TextCharcoal
             )
 
             if (measurementsChronological.size < 2) {
                 Text(
                     text = "Tambah minimal 2 kali timbang untuk menampilkan garis tren berat badan.",
-                    style = ShakifyTextStyles.supporting,
-                    color = ShakifyColors.TextSecondary
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
                 )
             } else {
                 val weights = measurementsChronological.map { it.weightKg }
@@ -693,14 +615,9 @@ private fun WeightTrendChartCard(
                 val maxY = rawMax + paddingRange
                 val rangeY = (maxY - minY).coerceAtLeast(1.0)
 
-                val lineColor = ShakifyColors.PrimaryStrong
-                val dotFill = ShakifyColors.Primary
-                val targetLineColor = ShakifyColors.Success
-                val gridColor = ShakifyColors.Border
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2),
+                    horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(
@@ -708,14 +625,14 @@ private fun WeightTrendChartCard(
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = formatKg(maxY),
-                            style = ShakifyTextStyles.navLabel.copy(fontFeatureSettings = "tnum"),
-                            color = ShakifyColors.TextMuted
+                            text = formatDecimalId(maxY),
+                            style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                            color = TextSecondary
                         )
                         Text(
-                            text = formatKg(minY),
-                            style = ShakifyTextStyles.navLabel.copy(fontFeatureSettings = "tnum"),
-                            color = ShakifyColors.TextMuted
+                            text = formatDecimalId(minY),
+                            style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                            color = TextSecondary
                         )
                     }
 
@@ -729,21 +646,20 @@ private fun WeightTrendChartCard(
                         val horizontalPad = 14f
                         val usableWidth = (w - horizontalPad * 2).coerceAtLeast(1f)
 
-                        // Baseline grid lines
                         drawLine(
-                            color = gridColor,
+                            color = BorderSubtle,
                             start = Offset(0f, 0f),
                             end = Offset(w, 0f),
                             strokeWidth = 2f
                         )
                         drawLine(
-                            color = gridColor,
+                            color = BorderSubtle,
                             start = Offset(0f, h / 2f),
                             end = Offset(w, h / 2f),
                             strokeWidth = 2f
                         )
                         drawLine(
-                            color = gridColor,
+                            color = BorderSubtle,
                             start = Offset(0f, h),
                             end = Offset(w, h),
                             strokeWidth = 2f
@@ -752,7 +668,7 @@ private fun WeightTrendChartCard(
                         if (targetWeightKg != null) {
                             val targetY = (h - ((targetWeightKg - minY) / rangeY).toFloat() * h).coerceIn(0f, h)
                             drawLine(
-                                color = targetLineColor,
+                                color = SecondaryGreen,
                                 start = Offset(0f, targetY),
                                 end = Offset(w, targetY),
                                 strokeWidth = 3f,
@@ -773,18 +689,18 @@ private fun WeightTrendChartCard(
                         }
                         drawPath(
                             path = linePath,
-                            color = lineColor,
+                            color = PrimaryGreen,
                             style = Stroke(width = 6f, cap = StrokeCap.Round)
                         )
 
                         points.forEach { pt ->
                             drawCircle(
-                                color = ShakifyColors.OnAccent,
+                                color = SurfaceWhite,
                                 radius = 10f,
                                 center = pt
                             )
                             drawCircle(
-                                color = dotFill,
+                                color = PrimaryGreen,
                                 radius = 7f,
                                 center = pt
                             )
@@ -792,12 +708,8 @@ private fun WeightTrendChartCard(
                     }
                 }
 
-                val firstDate = Instant.ofEpochMilli(measurementsChronological.first().measuredAt)
-                    .atZone(ZoneId.systemDefault())
-                    .format(chartDateFormatter)
-                val lastDate = Instant.ofEpochMilli(measurementsChronological.last().measuredAt)
-                    .atZone(ZoneId.systemDefault())
-                    .format(chartDateFormatter)
+                val firstDate = formatChartDateIndo(measurementsChronological.first().measuredAt)
+                val lastDate = formatChartDateIndo(measurementsChronological.last().measuredAt)
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -805,20 +717,20 @@ private fun WeightTrendChartCard(
                 ) {
                     Text(
                         text = firstDate,
-                        style = ShakifyTextStyles.navLabel.copy(fontFeatureSettings = "tnum"),
-                        color = ShakifyColors.TextSecondary
+                        style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                        color = TextSecondary
                     )
                     if (targetWeightKg != null) {
                         Text(
-                            text = "Garis putus: Target ${formatKg(targetWeightKg)} kg",
-                            style = ShakifyTextStyles.navLabel.copy(fontFeatureSettings = "tnum"),
-                            color = ShakifyColors.Success
+                            text = "Target: ${formatWeightKg(targetWeightKg)}",
+                            style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                            color = TextSecondary
                         )
                     }
                     Text(
                         text = lastDate,
-                        style = ShakifyTextStyles.navLabel.copy(fontFeatureSettings = "tnum"),
-                        color = ShakifyColors.TextSecondary
+                        style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                        color = TextSecondary
                     )
                 }
             }
@@ -832,24 +744,14 @@ private fun MeasurementHistoryCard(
     measurement: BodyMeasurementEntity,
     onRequestDelete: () -> Unit
 ) {
-    val dateText = remember(measurement.measuredAt) {
-        Instant.ofEpochMilli(measurement.measuredAt)
-            .atZone(ZoneId.systemDefault())
-            .format(detailDateFormatter)
-    }
+    val dateText = remember(measurement.measuredAt) { formatDateTimeIndo(measurement.measuredAt) }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(ShakifyRadius.card),
-        colors = CardDefaults.cardColors(containerColor = ShakifyColors.Surface),
-        border = BorderStroke(1.dp, ShakifyColors.Border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
+    ShakifyCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(ShakifySpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
+                .padding(ShakifyDimensions.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -858,49 +760,49 @@ private fun MeasurementHistoryCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "${formatKg(measurement.weightKg)} kg",
-                        style = ShakifyTextStyles.nominal,
-                        color = ShakifyColors.TextPrimary
+                        text = formatWeightKg(measurement.weightKg),
+                        style = MaterialTheme.typography.titleLarge.tabularNumbers(),
+                        color = TextCharcoal
                     )
                     Text(
                         text = dateText,
-                        style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-                        color = ShakifyColors.TextSecondary
+                        style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                        color = TextSecondary
                     )
                 }
                 IconButton(
                     onClick = onRequestDelete,
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(ShakifyDimensions.touchMin)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.DeleteOutline,
+                        imageVector = Icons.Outlined.DeleteOutline,
                         contentDescription = "Hapus catatan timbang",
-                        tint = ShakifyColors.Error
+                        tint = ErrorForeground
                     )
                 }
             }
 
             val extras = buildList {
-                measurement.bodyFatPct?.let { add("Lemak: ${formatKg(it)}%") }
-                measurement.visceralFat?.let { add("Visceral: ${formatKg(it)}") }
-                measurement.waterPct?.let { add("Air: ${formatKg(it)}%") }
-                measurement.muscleMassKg?.let { add("Otot: ${formatKg(it)} kg") }
+                measurement.bodyFatPct?.let { add("Lemak: ${formatDecimalId(it)}%") }
+                measurement.visceralFat?.let { add("Visceral: ${formatDecimalId(it)}") }
+                measurement.waterPct?.let { add("Air: ${formatDecimalId(it)}%") }
+                measurement.muscleMassKg?.let { add("Otot: ${formatWeightKg(it)}") }
                 measurement.metabolicAge?.let { add("Usia Sel: $it th") }
             }
             if (extras.isNotEmpty()) {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2),
-                    verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space1)
+                    horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm),
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
                 ) {
                     extras.forEach { badge ->
                         Text(
                             text = badge,
-                            style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-                            color = ShakifyColors.TextSecondary,
+                            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                            color = TextSecondary,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(ShakifyRadius.small))
-                                .background(ShakifyColors.Background)
-                                .padding(horizontal = ShakifySpacing.space2, vertical = 4.dp)
+                                .clip(RoundedCornerShape(ShakifyDimensions.radiusChip))
+                                .background(SurfaceVariant)
+                                .padding(horizontal = ShakifyDimensions.spaceSm, vertical = ShakifyDimensions.spaceXs)
                         )
                     }
                 }
@@ -909,8 +811,8 @@ private fun MeasurementHistoryCard(
             if (measurement.note.isNotBlank()) {
                 Text(
                     text = measurement.note,
-                    style = ShakifyTextStyles.supporting,
-                    color = ShakifyColors.TextSecondary
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
                 )
             }
         }
@@ -920,22 +822,14 @@ private fun MeasurementHistoryCard(
 @Composable
 private fun CustomerOrderHistoryCard(details: TransactionWithDetails) {
     val tx = details.transaction
-    val dateText = remember(tx.date) {
-        Instant.ofEpochMilli(tx.date).atZone(ZoneId.systemDefault()).format(detailDateFormatter)
-    }
+    val dateText = remember(tx.date) { formatDateTimeIndo(tx.date) }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(ShakifyRadius.card),
-        colors = CardDefaults.cardColors(containerColor = ShakifyColors.Surface),
-        border = BorderStroke(1.dp, ShakifyColors.Border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
+    ShakifyCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(ShakifySpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
+                .padding(ShakifyDimensions.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -945,20 +839,17 @@ private fun CustomerOrderHistoryCard(details: TransactionWithDetails) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = dateText,
-                        style = ShakifyTextStyles.supporting.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = ShakifyColors.TextPrimary
+                        style = MaterialTheme.typography.titleSmall.tabularNumbers(),
+                        color = TextCharcoal
                     )
                     Text(
                         text = when (tx.orderType) {
-                            OrderType.DINE_IN -> "Minum di Tempat"
+                            OrderType.DINE_IN -> "Di Tempat"
                             OrderType.TAKE_AWAY -> "Bungkus"
                             OrderType.RETAIL_ONLY -> "Produk Utuh"
                         },
-                        style = ShakifyTextStyles.supporting,
-                        color = ShakifyColors.TextSecondary
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
                     )
                 }
                 when (tx.paymentStatus) {
@@ -968,7 +859,7 @@ private fun CustomerOrderHistoryCard(details: TransactionWithDetails) {
                 }
             }
 
-            HorizontalDivider(color = ShakifyColors.Border)
+            HorizontalDivider(thickness = ShakifyDimensions.borderWidth, color = BorderSubtle)
 
             details.items.forEach { item ->
                 Row(
@@ -977,14 +868,14 @@ private fun CustomerOrderHistoryCard(details: TransactionWithDetails) {
                 ) {
                     Text(
                         text = "${item.qty}x ${item.productNameSnapshot}",
-                        style = ShakifyTextStyles.body.copy(fontFeatureSettings = "tnum"),
-                        color = ShakifyColors.TextPrimary,
+                        style = MaterialTheme.typography.bodyLarge.tabularNumbers(),
+                        color = TextCharcoal,
                         modifier = Modifier.weight(1f)
                     )
                     RupiahText(
                         amount = item.unitPrice * item.qty,
-                        style = ShakifyTextStyles.supporting,
-                        color = ShakifyColors.TextSecondary
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
                     )
                 }
             }
@@ -996,22 +887,20 @@ private fun CustomerOrderHistoryCard(details: TransactionWithDetails) {
             ) {
                 Text(
                     text = "Total",
-                    style = ShakifyTextStyles.supporting,
-                    color = ShakifyColors.TextSecondary
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
                 )
                 RupiahText(
                     amount = tx.totalAmount,
-                    style = ShakifyTextStyles.cardTitle,
-                    color = ShakifyColors.TextPrimary
+                    style = MaterialTheme.typography.titleMedium
                 )
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddMeasurementSheet(
+private fun AddMeasurementDialog(
     customerName: String,
     onDismiss: () -> Unit,
     onSave: (
@@ -1026,7 +915,6 @@ private fun AddMeasurementSheet(
         onError: (String) -> Unit
     ) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var weightText by remember { mutableStateOf("") }
     var bodyFatText by remember { mutableStateOf("") }
     var visceralFatText by remember { mutableStateOf("") }
@@ -1034,156 +922,30 @@ private fun AddMeasurementSheet(
     var muscleText by remember { mutableStateOf("") }
     var metabolicAgeText by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
+    var weightError by remember { mutableStateOf<String?>(null) }
+    var submitError by remember { mutableStateOf<String?>(null) }
     var isSaving by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = ShakifyColors.Surface,
-        shape = RoundedCornerShape(topStart = ShakifyRadius.modal, topEnd = ShakifyRadius.modal)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = ShakifySpacing.space5)
-                .padding(bottom = ShakifySpacing.space5),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Input Timbang Badan",
-                        style = ShakifyTextStyles.sectionTitle,
-                        color = ShakifyColors.TextPrimary
-                    )
-                    Text(
-                        text = customerName,
-                        style = ShakifyTextStyles.supporting,
-                        color = ShakifyColors.TextSecondary
-                    )
-                }
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Tutup form timbang",
-                        tint = ShakifyColors.TextSecondary
-                    )
-                }
-            }
-
-            OutlinedTextField(
-                value = weightText,
-                onValueChange = {
-                    weightText = sanitizeDecimalInput(it)
-                    errorMsg = null
-                },
-                label = { Text("Berat badan (kg) - wajib") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                shape = RoundedCornerShape(ShakifyRadius.small),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
-            ) {
-                OutlinedTextField(
-                    value = bodyFatText,
-                    onValueChange = { bodyFatText = sanitizeDecimalInput(it) },
-                    label = { Text("Lemak tubuh (%)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    shape = RoundedCornerShape(ShakifyRadius.small),
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = visceralFatText,
-                    onValueChange = { visceralFatText = sanitizeDecimalInput(it) },
-                    label = { Text("Lemak visceral") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    shape = RoundedCornerShape(ShakifyRadius.small),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
-            ) {
-                OutlinedTextField(
-                    value = waterText,
-                    onValueChange = { waterText = sanitizeDecimalInput(it) },
-                    label = { Text("Kadar air (%)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    shape = RoundedCornerShape(ShakifyRadius.small),
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = muscleText,
-                    onValueChange = { muscleText = sanitizeDecimalInput(it) },
-                    label = { Text("Massa otot (kg)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    shape = RoundedCornerShape(ShakifyRadius.small),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            OutlinedTextField(
-                value = metabolicAgeText,
-                onValueChange = { metabolicAgeText = it.filter { ch -> ch.isDigit() } },
-                label = { Text("Usia sel (opsional)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                shape = RoundedCornerShape(ShakifyRadius.small),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = note,
-                onValueChange = { note = it },
-                label = { Text("Catatan / lingkar perut (opsional)") },
-                singleLine = true,
-                shape = RoundedCornerShape(ShakifyRadius.small),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            errorMsg?.let { msg ->
-                Text(
-                    text = msg,
-                    style = ShakifyTextStyles.supporting,
-                    color = ShakifyColors.Error,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(ShakifyRadius.small))
-                        .background(ShakifyColors.ErrorSoft)
-                        .padding(ShakifySpacing.space3)
-                )
-            }
-
+    ShakifyDialog(
+        title = "Timbang Badan ($customerName)",
+        onDismiss = onDismiss,
+        modifier = Modifier.imePadding(),
+        actions = {
             ShakifyButton(
-                text = if (isSaving) "Menyimpan..." else "Simpan Hasil Timbang",
+                text = "Batal",
+                onClick = onDismiss,
+                variant = ShakifyButtonVariant.SECONDARY,
+                modifier = Modifier.weight(1f)
+            )
+            ShakifyButton(
+                text = if (isSaving) "Menyimpan..." else "Simpan",
                 onClick = {
                     val weight = parseOptionalDouble(weightText)
                     if (weight == null || weight <= 0.0) {
-                        errorMsg = "Masukkan berat badan yang valid dalam kg."
+                        weightError = "Masukkan berat badan yang valid dalam kg."
                     } else {
                         isSaving = true
-                        errorMsg = null
+                        submitError = null
                         onSave(
                             weight,
                             parseOptionalDouble(bodyFatText),
@@ -1195,23 +957,113 @@ private fun AddMeasurementSheet(
                             { isSaving = false },
                             { err ->
                                 isSaving = false
-                                errorMsg = err
+                                submitError = err
                             }
                         )
                     }
                 },
                 enabled = !isSaving,
-                leadingIcon = Icons.Rounded.Check,
+                leadingIcon = ShakifyIcons.Check,
                 variant = ShakifyButtonVariant.PRIMARY,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.weight(1f)
             )
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
+        ) {
+            ShakifyTextField(
+                value = weightText,
+                onValueChange = {
+                    weightText = sanitizeDecimalInput(it)
+                    weightError = null
+                },
+                label = "Berat badan (kg) - wajib",
+                placeholder = "60,5",
+                isNumeric = true,
+                errorText = weightError,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
+            ) {
+                ShakifyTextField(
+                    value = bodyFatText,
+                    onValueChange = { bodyFatText = sanitizeDecimalInput(it) },
+                    label = "Lemak tubuh (%)",
+                    placeholder = "28,5",
+                    isNumeric = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1f)
+                )
+                ShakifyTextField(
+                    value = visceralFatText,
+                    onValueChange = { visceralFatText = sanitizeDecimalInput(it) },
+                    label = "Lemak visceral",
+                    placeholder = "7",
+                    isNumeric = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
+            ) {
+                ShakifyTextField(
+                    value = waterText,
+                    onValueChange = { waterText = sanitizeDecimalInput(it) },
+                    label = "Kadar air (%)",
+                    placeholder = "52,0",
+                    isNumeric = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1f)
+                )
+                ShakifyTextField(
+                    value = muscleText,
+                    onValueChange = { muscleText = sanitizeDecimalInput(it) },
+                    label = "Massa otot (kg)",
+                    placeholder = "41,0",
+                    isNumeric = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            ShakifyTextField(
+                value = metabolicAgeText,
+                onValueChange = { metabolicAgeText = it.filter { ch -> ch.isDigit() } },
+                label = "Usia sel (opsional)",
+                placeholder = "32",
+                isNumeric = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+            )
+
+            ShakifyTextField(
+                value = note,
+                onValueChange = { note = it },
+                label = "Lingkar perut / catatan (opsional)",
+                placeholder = "Lingkar perut 82 cm"
+            )
+
+            if (!submitError.isNullOrBlank()) {
+                Text(
+                    text = submitError.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ErrorForeground
+                )
+            }
         }
     }
 }
 
-private fun formatKg(value: Double): String = String.format(detailLocale, "%.1f", value)
-
-@Preview(showBackground = true, widthDp = 360, fontScale = 1.3f)
+@Preview(showBackground = true, widthDp = 320, fontScale = 1.3f)
 @Composable
 private fun CustomerDetailScreenPreview() {
     val now = System.currentTimeMillis()

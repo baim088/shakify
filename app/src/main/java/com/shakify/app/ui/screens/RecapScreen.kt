@@ -1,85 +1,133 @@
 package com.shakify.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Assessment
-import androidx.compose.material.icons.rounded.Backup
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.RestaurantMenu
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.shakify.app.data.local.entity.InventoryItemEntity
 import com.shakify.app.ui.UiState
 import com.shakify.app.ui.components.EmptyStateView
 import com.shakify.app.ui.components.ErrorStateView
+import com.shakify.app.ui.components.IndonesianLocale
 import com.shakify.app.ui.components.LoadingStateView
+import com.shakify.app.ui.components.ProductThumbnail
 import com.shakify.app.ui.components.RupiahText
 import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
+import com.shakify.app.ui.components.ShakifyCard
+import com.shakify.app.ui.components.ShakifyIcons
+import com.shakify.app.ui.components.ShakifyTopAppBar
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
-import com.shakify.app.ui.theme.ShakifyColors
-import com.shakify.app.ui.theme.ShakifyRadius
-import com.shakify.app.ui.theme.ShakifySpacing
-import com.shakify.app.ui.theme.ShakifyTextStyles
+import com.shakify.app.ui.components.formatRupiah
+import com.shakify.app.ui.components.resolveProductImageRes
+import com.shakify.app.ui.theme.BorderControl
+import com.shakify.app.ui.theme.BorderSubtle
+import com.shakify.app.ui.theme.DebtBackground
+import com.shakify.app.ui.theme.DebtForeground
+import com.shakify.app.ui.theme.LowStockBackground
+import com.shakify.app.ui.theme.LowStockForeground
+import com.shakify.app.ui.theme.OnPrimary
+import com.shakify.app.ui.theme.OnPrimaryContainer
+import com.shakify.app.ui.theme.PaidForeground
+import com.shakify.app.ui.theme.PrimaryContainer
+import com.shakify.app.ui.theme.PrimaryGreen
+import com.shakify.app.ui.theme.ScrimColor
+import com.shakify.app.ui.theme.ShakifyDimensions
 import com.shakify.app.ui.theme.ShakifyTheme
+import com.shakify.app.ui.theme.SurfaceVariant
+import com.shakify.app.ui.theme.SurfaceWhite
+import com.shakify.app.ui.theme.TextCharcoal
+import com.shakify.app.ui.theme.TextSecondary
+import com.shakify.app.ui.theme.tabularNumbers
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
+private val rangeDisplayFmt = DateTimeFormatter.ofPattern("dd MMM yyyy", IndonesianLocale)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RecapScreen(
     state: UiState<RecapUiContent>,
     selectedPeriod: RecapPeriod,
     onSelectPeriod: (RecapPeriod) -> Unit,
+    onSelectCustomDateRange: (LocalDate, LocalDate) -> Unit,
     onRetry: () -> Unit,
     onOpenInventory: () -> Unit,
-    onOpenCatalog: () -> Unit,
-    onOpenBackup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(ShakifyColors.Background)
-    ) {
+    var showDateRangeDialog by remember { mutableStateOf(false) }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            ShakifyTopAppBar(title = "Rekap")
+        }
+    ) { innerPadding ->
         when (state) {
             is UiState.Loading -> {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = ShakifySpacing.space5, vertical = ShakifySpacing.space4)
+                        .padding(innerPadding)
+                        .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    RecapHeader(subtitle = "Tutup buku harian, stok kaleng, dan menu")
-                    Spacer(modifier = Modifier.height(ShakifySpacing.space4))
-                    LoadingStateView(message = "Memuat rekap keuangan...")
+                    LoadingStateView(message = "Memuat laporan rekap...")
                 }
             }
 
@@ -87,10 +135,9 @@ fun RecapScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = ShakifySpacing.space5, vertical = ShakifySpacing.space4)
+                        .padding(innerPadding)
+                        .padding(ShakifyDimensions.screenPadding)
                 ) {
-                    RecapHeader(subtitle = "Tutup buku harian, stok kaleng, dan menu")
-                    Spacer(modifier = Modifier.height(ShakifySpacing.space4))
                     ErrorStateView(message = state.message, onRetry = onRetry)
                 }
             }
@@ -98,39 +145,65 @@ fun RecapScreen(
             is UiState.Success -> {
                 val content = state.data
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        horizontal = ShakifySpacing.space5,
-                        vertical = ShakifySpacing.space4
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    contentPadding = PaddingValues(ShakifyDimensions.screenPadding),
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
                 ) {
-                    item(key = "header") {
-                        RecapHeader(subtitle = content.periodDateLabel)
-                    }
-
                     item(key = "period_tabs") {
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
+                            maxItemsInEachRow = 2,
+                            horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm),
+                            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
                         ) {
                             RecapPeriod.entries.forEach { period ->
                                 RecapPeriodPill(
                                     label = period.label,
                                     selected = selectedPeriod == period,
-                                    onClick = { onSelectPeriod(period) },
+                                    onClick = {
+                                        if (period == RecapPeriod.CUSTOM_RANGE) {
+                                            onSelectPeriod(period)
+                                            showDateRangeDialog = true
+                                        } else {
+                                            onSelectPeriod(period)
+                                        }
+                                    },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
                         }
                     }
 
+                    if (selectedPeriod == RecapPeriod.CUSTOM_RANGE) {
+                        item(key = "custom_range_strip") {
+                            CustomDateRangeStrip(
+                                startDate = content.customStartDate,
+                                endDate = content.customEndDate,
+                                onChangeRange = { showDateRangeDialog = true }
+                            )
+                        }
+                    }
+
                     if (content.transactionCount == 0 && content.cashReceived == 0L && content.transferReceived == 0L) {
                         item(key = "empty_period") {
+                            val emptyDesc = if (content.period == RecapPeriod.CUSTOM_RANGE) {
+                                "Tidak ada transaksi pada rentang tanggal yang dipilih. Ubah rentang tanggal untuk melihat periode lain."
+                            } else {
+                                "Ringkasan uang tunai laci, transfer masuk, tren penjualan, dan menu terlaris akan tampil otomatis setelah ada transaksi."
+                            }
                             EmptyStateView(
-                                icon = Icons.Rounded.Assessment,
+                                icon = Icons.Outlined.BarChart,
                                 title = "Belum ada transaksi ${content.period.label.lowercase()}",
-                                description = "Ringkasan uang tunai laci, transfer masuk, pelunasan kasbon, dan porsi terjual akan tampil otomatis setelah ada transaksi."
+                                description = emptyDesc,
+                                actionLabel = if (content.period == RecapPeriod.CUSTOM_RANGE) "Ubah Tanggal" else null,
+                                actionIcon = if (content.period == RecapPeriod.CUSTOM_RANGE) ShakifyIcons.CalendarRange else null,
+                                onAction = if (content.period == RecapPeriod.CUSTOM_RANGE) {
+                                    { showDateRangeDialog = true }
+                                } else {
+                                    null
+                                }
                             )
                         }
                     } else {
@@ -140,6 +213,41 @@ fun RecapScreen(
 
                         item(key = "sales_breakdown") {
                             SalesBreakdownCard(content = content)
+                        }
+
+                        if (content.dailyTrend.any { it.revenue > 0L || it.transactionCount > 0 }) {
+                            item(key = "sales_trend") {
+                                val trendTitle = when (content.period) {
+                                    RecapPeriod.LAST_7_DAYS -> "Tren Penjualan 7 Hari"
+                                    RecapPeriod.THIS_MONTH -> "Tren Mingguan Bulan Ini"
+                                    RecapPeriod.CUSTOM_RANGE -> "Tren Penjualan Rentang Tanggal"
+                                    RecapPeriod.TODAY -> "Tren Penjualan"
+                                }
+                                SalesTrendCard(
+                                    title = trendTitle,
+                                    points = content.dailyTrend
+                                )
+                            }
+                        }
+
+                        if (content.topSellers.isNotEmpty()) {
+                            item(key = "top_sellers") {
+                                TopSellersCard(
+                                    title = "Menu & Produk Terlaris",
+                                    items = content.topSellers,
+                                    unitLabel = "x"
+                                )
+                            }
+                        }
+
+                        if (content.topShakeFlavors.isNotEmpty()) {
+                            item(key = "top_flavors") {
+                                TopSellersCard(
+                                    title = "Rasa Shake Terlaris",
+                                    items = content.topShakeFlavors,
+                                    unitLabel = " gelas"
+                                )
+                            }
                         }
                     }
 
@@ -157,72 +265,21 @@ fun RecapScreen(
                             )
                         }
                     }
+                }
 
-                    item(key = "menu_header") {
-                        Text(
-                            text = "Pengaturan & Operasional",
-                            style = ShakifyTextStyles.sectionTitle,
-                            color = ShakifyColors.TextPrimary,
-                            modifier = Modifier.padding(top = ShakifySpacing.space2)
-                        )
-                    }
-
-                    item(key = "menu_inventory") {
-                        RecapActionRowCard(
-                            icon = Icons.Rounded.Inventory2,
-                            title = "Manajemen Stok Kaleng",
-                            subtitle = if (content.lowStockItems.isNotEmpty()) {
-                                "${content.lowStockItems.size} item stok menipis dari ${content.totalInventoryCount} kaleng"
-                            } else {
-                                "${content.totalInventoryCount} item kaleng segel terpantau 1:1"
-                            },
-                            iconTint = ShakifyColors.Warning,
-                            iconBackground = ShakifyColors.WarningSoft,
-                            onClick = onOpenInventory
-                        )
-                    }
-
-                    item(key = "menu_catalog") {
-                        RecapActionRowCard(
-                            icon = Icons.Rounded.RestaurantMenu,
-                            title = "Master Menu & Harga",
-                            subtitle = "${content.activeProductCount} dari ${content.totalProductCount} varian aktif di kasir",
-                            iconTint = ShakifyColors.PrimaryStrong,
-                            iconBackground = ShakifyColors.PrimarySoft,
-                            onClick = onOpenCatalog
-                        )
-                    }
-
-                    item(key = "menu_backup") {
-                        RecapActionRowCard(
-                            icon = Icons.Rounded.Backup,
-                            title = "Backup & Restore Data",
-                            subtitle = "Ekspor atau pulihkan database lokal (.db)",
-                            iconTint = ShakifyColors.Success,
-                            iconBackground = ShakifyColors.SuccessSoft,
-                            onClick = onOpenBackup
-                        )
-                    }
+                if (showDateRangeDialog) {
+                    ShakifyDateRangeDialog(
+                        initialStartDate = content.customStartDate,
+                        initialEndDate = content.customEndDate,
+                        onDismiss = { showDateRangeDialog = false },
+                        onConfirm = { start, end ->
+                            showDateRangeDialog = false
+                            onSelectCustomDateRange(start, end)
+                        }
+                    )
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun RecapHeader(subtitle: String) {
-    Column {
-        Text(
-            text = "Rekap",
-            style = ShakifyTextStyles.pageTitle,
-            color = ShakifyColors.TextPrimary
-        )
-        Spacer(modifier = Modifier.height(ShakifySpacing.space1))
-        Text(
-            text = subtitle,
-            style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-            color = ShakifyColors.TextSecondary
-        )
     }
 }
 
@@ -233,84 +290,289 @@ private fun RecapPeriodPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val shape = RoundedCornerShape(ShakifyDimensions.radiusControl)
     Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(ShakifyRadius.pill),
-        color = if (selected) ShakifyColors.PrimarySoft else ShakifyColors.Surface,
+        shape = shape,
+        color = if (selected) PrimaryContainer else SurfaceWhite,
         border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) ShakifyColors.Primary else ShakifyColors.Border
+            width = if (selected) ShakifyDimensions.focusBorderWidth else ShakifyDimensions.borderWidth,
+            color = if (selected) PrimaryGreen else BorderControl
         ),
-        modifier = modifier.heightIn(min = 48.dp)
+        modifier = modifier
+            .heightIn(min = ShakifyDimensions.touchMin)
+            .clip(shape)
+            .selectable(
+                selected = selected,
+                role = Role.Tab,
+                onClick = onClick
+            )
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = ShakifySpacing.space3, vertical = ShakifySpacing.space2)
+            modifier = Modifier.padding(
+                horizontal = ShakifyDimensions.spaceSm,
+                vertical = ShakifyDimensions.spaceSm
+            )
         ) {
             Text(
                 text = label,
-                style = ShakifyTextStyles.button,
-                color = if (selected) ShakifyColors.PrimaryStrong else ShakifyColors.TextPrimary
+                style = MaterialTheme.typography.labelMedium,
+                color = if (selected) OnPrimaryContainer else TextCharcoal,
+                textAlign = TextAlign.Center
             )
         }
     }
 }
 
 @Composable
-private fun CashboxSummaryCard(content: RecapUiContent) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(ShakifyRadius.card),
-        colors = CardDefaults.cardColors(containerColor = ShakifyColors.Surface),
-        border = BorderStroke(1.dp, ShakifyColors.Border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+private fun CustomDateRangeStrip(
+    startDate: LocalDate,
+    endDate: LocalDate,
+    onChangeRange: () -> Unit
+) {
+    val rangeLabel = if (startDate == endDate) {
+        startDate.format(rangeDisplayFmt)
+    } else {
+        "${startDate.format(rangeDisplayFmt)} - ${endDate.format(rangeDisplayFmt)}"
+    }
+    ShakifyCard {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(ShakifyDimensions.cardPadding),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = ShakifyDimensions.spaceSm)
+            ) {
+                Text(
+                    text = "Rentang Tanggal Dipilih",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
+                Text(
+                    text = rangeLabel,
+                    style = MaterialTheme.typography.titleSmall.tabularNumbers(),
+                    color = TextCharcoal
+                )
+            }
+            ShakifyButton(
+                text = "Ubah",
+                onClick = onChangeRange,
+                leadingIcon = ShakifyIcons.CalendarRange,
+                variant = ShakifyButtonVariant.SECONDARY
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ShakifyDateRangeDialog(
+    initialStartDate: LocalDate,
+    initialEndDate: LocalDate,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalDate, LocalDate) -> Unit
+) {
+    val initialStartMillis = remember(initialStartDate) {
+        initialStartDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    }
+    val initialEndMillis = remember(initialEndDate) {
+        initialEndDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    }
+    val pickerState = rememberDateRangePickerState(
+        initialSelectedStartDateMillis = initialStartMillis,
+        initialSelectedEndDateMillis = initialEndMillis
+    )
+
+    val selectedStartDate = pickerState.selectedStartDateMillis?.let {
+        Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
+    }
+    val selectedEndDate = pickerState.selectedEndDateMillis?.let {
+        Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
+    }
+    val previewRangeText = when {
+        selectedStartDate != null && selectedEndDate != null -> {
+            if (selectedStartDate == selectedEndDate) {
+                selectedStartDate.format(rangeDisplayFmt)
+            } else {
+                "${selectedStartDate.format(rangeDisplayFmt)} - ${selectedEndDate.format(rangeDisplayFmt)}"
+            }
+        }
+        selectedStartDate != null -> "${selectedStartDate.format(rangeDisplayFmt)} - Pilih tanggal akhir"
+        else -> "Pilih tanggal mulai dan selesai"
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ScrimColor.copy(alpha = 0.5f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss
+                )
+                .padding(ShakifyDimensions.spaceLg),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                shape = RoundedCornerShape(ShakifyDimensions.radiusDialog),
+                color = SurfaceWhite,
+                shadowElevation = 0.dp,
+                modifier = Modifier
+                    .widthIn(max = 480.dp)
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {}
+                    )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = ShakifyDimensions.spaceLg),
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = ShakifyDimensions.spaceLg),
+                        verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
+                    ) {
+                        Text(
+                            text = "Pilih Rentang Tanggal",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = TextCharcoal
+                        )
+                        Text(
+                            text = previewRangeText,
+                            style = MaterialTheme.typography.bodyLarge.tabularNumbers(),
+                            color = PrimaryGreen
+                        )
+                    }
+
+                    DateRangePicker(
+                        state = pickerState,
+                        title = null,
+                        headline = null,
+                        showModeToggle = false,
+                        colors = DatePickerDefaults.colors(
+                            containerColor = SurfaceWhite,
+                            titleContentColor = TextCharcoal,
+                            headlineContentColor = TextCharcoal,
+                            weekdayContentColor = TextSecondary,
+                            subheadContentColor = TextSecondary,
+                            navigationContentColor = TextCharcoal,
+                            yearContentColor = TextCharcoal,
+                            currentYearContentColor = PrimaryGreen,
+                            selectedYearContentColor = OnPrimary,
+                            selectedYearContainerColor = PrimaryGreen,
+                            dayContentColor = TextCharcoal,
+                            selectedDayContentColor = OnPrimary,
+                            selectedDayContainerColor = PrimaryGreen,
+                            dayInSelectionRangeContentColor = OnPrimaryContainer,
+                            dayInSelectionRangeContainerColor = PrimaryContainer,
+                            todayContentColor = PrimaryGreen,
+                            todayDateBorderColor = PrimaryGreen
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(380.dp)
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = ShakifyDimensions.spaceLg),
+                        horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
+                    ) {
+                        ShakifyButton(
+                            text = "Batal",
+                            onClick = onDismiss,
+                            variant = ShakifyButtonVariant.SECONDARY,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ShakifyButton(
+                            text = "Terapkan",
+                            onClick = {
+                                val start = selectedStartDate ?: initialStartDate
+                                val end = selectedEndDate ?: start
+                                onConfirm(start, end)
+                            },
+                            enabled = selectedStartDate != null,
+                            leadingIcon = ShakifyIcons.Check,
+                            variant = ShakifyButtonVariant.PRIMARY,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CashboxSummaryCard(content: RecapUiContent) {
+    ShakifyCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(ShakifySpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                .padding(ShakifyDimensions.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
         ) {
-            Text(
-                text = "Uang Masuk (${content.period.label})",
-                style = ShakifyTextStyles.cardTitle,
-                color = ShakifyColors.TextPrimary
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Uang Masuk (${content.period.label})",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextCharcoal
+                )
+                Text(
+                    text = content.periodDateLabel,
+                    style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                    color = TextSecondary
+                )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
             ) {
                 MetricTile(
-                    label = "Tunai di Laci",
+                    label = "Tunai Laci",
                     amount = content.cashReceived,
-                    containerColor = ShakifyColors.PastelMint,
+                    containerColor = PrimaryContainer,
                     modifier = Modifier.weight(1f)
                 )
                 MetricTile(
-                    label = "Transfer Masuk",
+                    label = "Transfer",
                     amount = content.transferReceived,
-                    containerColor = ShakifyColors.PastelLavender,
+                    containerColor = SurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
             }
 
-            HorizontalDivider(color = ShakifyColors.Border)
+            HorizontalDivider(thickness = ShakifyDimensions.borderWidth, color = BorderSubtle)
 
             RecapKeyValueRow(
                 label = "Total Uang Masuk",
                 amount = content.cashReceived + content.transferReceived,
-                amountColor = ShakifyColors.Success
+                amountColor = PaidForeground
             )
             RecapKeyValueRow(
-                label = "Termasuk Pelunasan Kasbon Lama",
+                label = "Pelunasan Kasbon Lama",
                 amount = content.oldDebtRepaid,
-                amountColor = ShakifyColors.TextSecondary
+                amountColor = TextSecondary
             )
             RecapKeyValueRow(
                 label = "Kasbon Baru (${content.period.label})",
                 amount = content.newDebtInPeriod,
-                amountColor = ShakifyColors.Error
+                amountColor = DebtForeground
             )
         }
     }
@@ -318,18 +580,12 @@ private fun CashboxSummaryCard(content: RecapUiContent) {
 
 @Composable
 private fun SalesBreakdownCard(content: RecapUiContent) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(ShakifyRadius.card),
-        colors = CardDefaults.cardColors(containerColor = ShakifyColors.Surface),
-        border = BorderStroke(1.dp, ShakifyColors.Border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
+    ShakifyCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(ShakifySpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                .padding(ShakifyDimensions.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -338,43 +594,43 @@ private fun SalesBreakdownCard(content: RecapUiContent) {
             ) {
                 Text(
                     text = "Ringkasan Penjualan",
-                    style = ShakifyTextStyles.cardTitle,
-                    color = ShakifyColors.TextPrimary
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextCharcoal
                 )
                 Text(
                     text = "${content.transactionCount} transaksi",
-                    style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-                    color = ShakifyColors.TextSecondary
+                    style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                    color = TextSecondary
                 )
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
+                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.listGap)
             ) {
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(ShakifyRadius.small))
-                        .background(ShakifyColors.PastelYellow)
-                        .padding(ShakifySpacing.space3),
-                    verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space1)
+                        .clip(RoundedCornerShape(ShakifyDimensions.radiusChip))
+                        .background(SurfaceVariant)
+                        .padding(ShakifyDimensions.spaceMd),
+                    verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
                 ) {
                     Text(
-                        text = "Gelas / Porsi Terjual",
-                        style = ShakifyTextStyles.supporting,
-                        color = ShakifyColors.TextSecondary
+                        text = "Porsi Keluar",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
                     )
                     Text(
                         text = "${content.cupsSold} porsi",
-                        style = ShakifyTextStyles.nominal,
-                        color = ShakifyColors.TextPrimary
+                        style = MaterialTheme.typography.titleLarge.tabularNumbers(),
+                        color = TextCharcoal
                     )
                 }
                 MetricTile(
                     label = "Total Omzet",
                     amount = content.servingRevenue + content.retailRevenue,
-                    containerColor = ShakifyColors.PastelPeach,
+                    containerColor = PrimaryContainer,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -382,41 +638,205 @@ private fun SalesBreakdownCard(content: RecapUiContent) {
             RecapKeyValueRow(
                 label = "Omzet Seduhan & Booster",
                 amount = content.servingRevenue,
-                amountColor = ShakifyColors.TextPrimary
+                amountColor = TextCharcoal
             )
             RecapKeyValueRow(
-                label = "Omzet Produk Kaleng Utuh",
+                label = "Omzet Produk Utuh",
                 amount = content.retailRevenue,
-                amountColor = ShakifyColors.TextPrimary
+                amountColor = TextCharcoal
             )
         }
     }
 }
 
 @Composable
+private fun SalesTrendCard(
+    title: String,
+    points: List<DailySalesPoint>
+) {
+    val maxRevenue = points.maxOfOrNull { it.revenue }?.coerceAtLeast(1L) ?: 1L
+    val peakPoint = points.maxByOrNull { it.revenue }
+    val summaryDescription = points.joinToString(", ") {
+        "${it.dateLabel}: ${formatRupiah(it.revenue)} (${it.transactionCount} transaksi)"
+    }
+
+    ShakifyCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(ShakifyDimensions.cardPadding)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = "$title. $summaryDescription"
+                },
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextCharcoal,
+                    modifier = Modifier.weight(1f)
+                )
+                peakPoint?.let {
+                    RupiahText(
+                        amount = it.revenue,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = PrimaryGreen
+                    )
+                }
+            }
+
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(128.dp)
+            ) {
+                val count = points.size.coerceAtLeast(1)
+                val slotWidth = size.width / count
+                val barWidth = (slotWidth * 0.56f).coerceAtMost(36.dp.toPx())
+                val baselineY = size.height
+                val usableHeight = (size.height - 8.dp.toPx()).coerceAtLeast(1f)
+
+                drawLine(
+                    color = BorderSubtle,
+                    start = Offset(0f, baselineY),
+                    end = Offset(size.width, baselineY),
+                    strokeWidth = 1.dp.toPx()
+                )
+
+                points.forEachIndexed { index, point ->
+                    val left = index * slotWidth + (slotWidth - barWidth) / 2f
+                    drawRoundRect(
+                        color = SurfaceVariant,
+                        topLeft = Offset(left, 4.dp.toPx()),
+                        size = Size(barWidth, usableHeight),
+                        cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                    )
+                    if (point.revenue > 0L) {
+                        val ratio = point.revenue.toFloat() / maxRevenue.toFloat()
+                        val barHeight = (usableHeight * ratio).coerceAtLeast(6.dp.toPx())
+                        drawRoundRect(
+                            color = PrimaryGreen,
+                            topLeft = Offset(left, baselineY - barHeight),
+                            size = Size(barWidth, barHeight),
+                            cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
+            ) {
+                points.forEach { point ->
+                    Text(
+                        text = point.dateLabel,
+                        style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                        color = TextSecondary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopSellersCard(
+    title: String,
+    items: List<TopSellerItem>,
+    unitLabel: String
+) {
+    ShakifyCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(ShakifyDimensions.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = TextCharcoal
+            )
+            items.forEachIndexed { index, item ->
+                if (index > 0) {
+                    HorizontalDivider(thickness = ShakifyDimensions.borderWidth, color = BorderSubtle)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)
+                ) {
+                    val hasPhoto = resolveProductImageRes(item.name) != null
+                    if (hasPhoto) {
+                        ProductThumbnail(name = item.name, size = 40.dp)
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(ShakifyDimensions.radiusChip))
+                                .background(PrimaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "${index + 1}",
+                                style = MaterialTheme.typography.labelLarge.tabularNumbers(),
+                                color = OnPrimaryContainer
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = item.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = TextCharcoal
+                        )
+                        Text(
+                            text = "${item.qty}$unitLabel terjual",
+                            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                            color = TextSecondary
+                        )
+                    }
+                    if (item.revenue > 0L) {
+                        RupiahText(
+                            amount = item.revenue,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = PrimaryGreen
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun OutstandingDebtBanner(totalDebt: Long) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(ShakifyRadius.card))
-            .background(ShakifyColors.ErrorSoft)
-            .border(1.dp, ShakifyColors.Border, RoundedCornerShape(ShakifyRadius.card))
-            .padding(ShakifySpacing.space4),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+            .clip(RoundedCornerShape(ShakifyDimensions.radiusCard))
+            .background(DebtBackground)
+            .padding(ShakifyDimensions.cardPadding),
+        verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "Total Kasbon Beredar (Semua Waktu)",
-                style = ShakifyTextStyles.supporting.copy(fontWeight = FontWeight.SemiBold),
-                color = ShakifyColors.Error
-            )
-            RupiahText(
-                amount = totalDebt,
-                style = ShakifyTextStyles.nominal,
-                color = ShakifyColors.Error
-            )
-        }
+        Text(
+            text = "Total Kasbon Beredar (Semua Waktu)",
+            style = MaterialTheme.typography.titleSmall,
+            color = DebtForeground
+        )
+        RupiahText(
+            amount = totalDebt,
+            style = MaterialTheme.typography.headlineSmall,
+            color = DebtForeground
+        )
     }
 }
 
@@ -425,23 +845,20 @@ private fun LowStockWarningCard(
     lowStockItems: List<InventoryItemEntity>,
     onOpenInventory: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(ShakifyRadius.card),
-        colors = CardDefaults.cardColors(containerColor = ShakifyColors.WarningSoft),
-        border = BorderStroke(1.dp, ShakifyColors.Border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ShakifyCard(
+        containerColor = LowStockBackground,
+        borderColor = BorderSubtle
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(ShakifySpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space2)
+                .padding(ShakifyDimensions.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
         ) {
             Text(
                 text = "Peringatan Stok Kaleng Menipis (${lowStockItems.size})",
-                style = ShakifyTextStyles.cardTitle.copy(fontFeatureSettings = "tnum"),
-                color = ShakifyColors.Warning
+                style = MaterialTheme.typography.titleSmall.tabularNumbers(),
+                color = LowStockForeground
             )
             lowStockItems.take(4).forEach { item ->
                 Row(
@@ -451,11 +868,11 @@ private fun LowStockWarningCard(
                 ) {
                     Text(
                         text = item.name,
-                        style = ShakifyTextStyles.supporting,
-                        color = ShakifyColors.TextPrimary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextCharcoal,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(end = ShakifySpacing.space2)
+                            .padding(end = ShakifyDimensions.spaceSm)
                     )
                     StatusChip(
                         type = if (item.sealedQty <= 0) StatusChipType.SEGEL_KOSONG else StatusChipType.STOK_MENIPIS,
@@ -466,15 +883,15 @@ private fun LowStockWarningCard(
             if (lowStockItems.size > 4) {
                 Text(
                     text = "Dan ${lowStockItems.size - 4} item lainnya",
-                    style = ShakifyTextStyles.supporting,
-                    color = ShakifyColors.Warning
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LowStockForeground
                 )
             }
-            Spacer(modifier = Modifier.height(ShakifySpacing.space1))
+            Spacer(modifier = Modifier.height(ShakifyDimensions.spaceXs))
             ShakifyButton(
                 text = "Kelola Stok Kaleng",
                 onClick = onOpenInventory,
-                leadingIcon = Icons.Rounded.Inventory2,
+                leadingIcon = ShakifyIcons.PackageOpen,
                 variant = ShakifyButtonVariant.SECONDARY,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -491,20 +908,20 @@ private fun MetricTile(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(ShakifyRadius.small))
+            .clip(RoundedCornerShape(ShakifyDimensions.radiusChip))
             .background(containerColor)
-            .padding(ShakifySpacing.space3),
-        verticalArrangement = Arrangement.spacedBy(ShakifySpacing.space1)
+            .padding(ShakifyDimensions.spaceMd),
+        verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
     ) {
         Text(
             text = label,
-            style = ShakifyTextStyles.supporting,
-            color = ShakifyColors.TextSecondary
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary
         )
         RupiahText(
             amount = amount,
-            style = ShakifyTextStyles.nominal,
-            color = ShakifyColors.TextPrimary
+            style = MaterialTheme.typography.titleLarge,
+            color = TextCharcoal
         )
     }
 }
@@ -522,98 +939,37 @@ private fun RecapKeyValueRow(
     ) {
         Text(
             text = label,
-            style = ShakifyTextStyles.supporting,
-            color = ShakifyColors.TextSecondary,
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
             modifier = Modifier
                 .weight(1f)
-                .padding(end = ShakifySpacing.space2)
+                .padding(end = ShakifyDimensions.spaceSm)
         )
         RupiahText(
             amount = amount,
-            style = ShakifyTextStyles.cardTitle,
+            style = MaterialTheme.typography.titleSmall,
             color = amountColor
         )
     }
 }
 
-@Composable
-private fun RecapActionRowCard(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    iconTint: Color,
-    iconBackground: Color,
-    onClick: () -> Unit
-) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 60.dp),
-        shape = RoundedCornerShape(ShakifyRadius.card),
-        colors = CardDefaults.cardColors(containerColor = ShakifyColors.Surface),
-        border = BorderStroke(1.dp, ShakifyColors.Border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(ShakifySpacing.space4),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(ShakifySpacing.space3)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(ShakifyRadius.small))
-                    .background(iconBackground),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = ShakifyTextStyles.cardTitle,
-                    color = ShakifyColors.TextPrimary
-                )
-                Text(
-                    text = subtitle,
-                    style = ShakifyTextStyles.supporting.copy(fontFeatureSettings = "tnum"),
-                    color = ShakifyColors.TextSecondary
-                )
-            }
-            Icon(
-                imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = "Buka $title",
-                tint = ShakifyColors.TextMuted
-            )
-        }
-    }
-}
-
-@Preview(showBackground = true, widthDp = 360, fontScale = 1.3f)
+@Preview(showBackground = true, widthDp = 320, fontScale = 1.3f)
 @Composable
 private fun RecapScreenPreview() {
     ShakifyTheme {
         RecapScreen(
             state = UiState.Success(
                 RecapUiContent(
-                    period = RecapPeriod.TODAY,
-                    periodDateLabel = "Tutup buku hari ini (17/12/2026)",
-                    cashReceived = 180000L,
-                    transferReceived = 95000L,
+                    period = RecapPeriod.CUSTOM_RANGE,
+                    periodDateLabel = "Laporan 12 Des 2026 - 18 Des 2026",
+                    cashReceived = 480000L,
+                    transferReceived = 195000L,
                     oldDebtRepaid = 45000L,
                     newDebtInPeriod = 50000L,
                     totalOutstandingDebt = 120000L,
-                    cupsSold = 6,
-                    transactionCount = 7,
-                    servingRevenue = 280000L,
+                    cupsSold = 16,
+                    transactionCount = 17,
+                    servingRevenue = 680000L,
                     retailRevenue = 0L,
                     lowStockItems = listOf(
                         InventoryItemEntity(
@@ -625,15 +981,31 @@ private fun RecapScreenPreview() {
                     ),
                     activeProductCount = 34,
                     totalProductCount = 34,
-                    totalInventoryCount = 15
+                    totalInventoryCount = 15,
+                    dailyTrend = listOf(
+                        DailySalesPoint("12/12", 90000L, 2),
+                        DailySalesPoint("13/12", 135000L, 3),
+                        DailySalesPoint("14/12", 45000L, 1),
+                        DailySalesPoint("15/12", 180000L, 4),
+                        DailySalesPoint("16/12", 90000L, 2),
+                        DailySalesPoint("17/12", 90000L, 2),
+                        DailySalesPoint("18/12", 145000L, 3)
+                    ),
+                    topSellers = listOf(
+                        TopSellerItem("Paket Harian Lengkap", 12, 540000L),
+                        TopSellerItem("Shake Satuan", 4, 140000L)
+                    ),
+                    topShakeFlavors = listOf(
+                        TopSellerItem("Dutch Chocolate", 8, 360000L),
+                        TopSellerItem("Wild Berry", 5, 225000L)
+                    )
                 )
             ),
-            selectedPeriod = RecapPeriod.TODAY,
+            selectedPeriod = RecapPeriod.CUSTOM_RANGE,
             onSelectPeriod = {},
+            onSelectCustomDateRange = { _, _ -> },
             onRetry = {},
-            onOpenInventory = {},
-            onOpenCatalog = {},
-            onOpenBackup = {}
+            onOpenInventory = {}
         )
     }
 }
