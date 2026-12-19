@@ -1,6 +1,5 @@
 package com.shakify.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -36,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -64,23 +60,21 @@ import com.shakify.app.ui.components.ShakifyButtonVariant
 import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.ShakifyDialog
 import com.shakify.app.ui.components.ShakifyIcons
+import com.shakify.app.ui.components.ShakifyTabItem
+import com.shakify.app.ui.components.ShakifyTabLayout
 import com.shakify.app.ui.components.ShakifyTextField
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
 import com.shakify.app.ui.components.formatDateTimeIndo
 import com.shakify.app.ui.components.formatStockCount
 import com.shakify.app.ui.theme.AppBackground
-import com.shakify.app.ui.theme.BorderControl
 import com.shakify.app.ui.theme.LowStockBackground
 import com.shakify.app.ui.theme.LowStockForeground
-import com.shakify.app.ui.theme.OnPrimaryContainer
 import com.shakify.app.ui.theme.PaidBackground
 import com.shakify.app.ui.theme.PaidForeground
-import com.shakify.app.ui.theme.PrimaryContainer
 import com.shakify.app.ui.theme.PrimaryGreen
 import com.shakify.app.ui.theme.ShakifyDimensions
 import com.shakify.app.ui.theme.ShakifyTheme
-import com.shakify.app.ui.theme.SurfaceWhite
 import com.shakify.app.ui.theme.TextCharcoal
 import com.shakify.app.ui.theme.TextSecondary
 import com.shakify.app.ui.theme.tabularNumbers
@@ -164,23 +158,14 @@ fun InventoryScreen(
                     }
 
                     item(key = "subtabs") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
-                        ) {
-                            InventoryTabPill(
-                                label = "Stok Kaleng",
-                                selected = activeTab == InventorySubTab.STOCK_LIST,
-                                onClick = { activeTab = InventorySubTab.STOCK_LIST },
-                                modifier = Modifier.weight(1f)
-                            )
-                            InventoryTabPill(
-                                label = "Riwayat (${content.logs.size})",
-                                selected = activeTab == InventorySubTab.LOGS,
-                                onClick = { activeTab = InventorySubTab.LOGS },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
+                        ShakifyTabLayout(
+                            items = listOf(
+                                ShakifyTabItem(InventorySubTab.STOCK_LIST, "Stok Kaleng"),
+                                ShakifyTabItem(InventorySubTab.LOGS, "Riwayat (${content.logs.size})")
+                            ),
+                            selectedValue = activeTab,
+                            onSelect = { activeTab = it }
+                        )
                     }
 
                     if (activeTab == InventorySubTab.STOCK_LIST) {
@@ -329,46 +314,6 @@ private fun InventoryTopBar(onBack: () -> Unit) {
                 text = "Pelacakan kaleng utuh 1:1",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary
-            )
-        }
-    }
-}
-
-@Composable
-private fun InventoryTabPill(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(ShakifyDimensions.radiusControl)
-    Surface(
-        shape = shape,
-        color = if (selected) PrimaryContainer else SurfaceWhite,
-        border = BorderStroke(
-            width = if (selected) ShakifyDimensions.focusBorderWidth else ShakifyDimensions.borderWidth,
-            color = if (selected) PrimaryGreen else BorderControl
-        ),
-        modifier = modifier
-            .heightIn(min = ShakifyDimensions.touchMin)
-            .clip(shape)
-            .selectable(
-                selected = selected,
-                role = Role.Tab,
-                onClick = onClick
-            )
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(
-                horizontal = ShakifyDimensions.spaceMd,
-                vertical = ShakifyDimensions.spaceSm
-            )
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge.tabularNumbers(),
-                color = if (selected) OnPrimaryContainer else TextCharcoal
             )
         }
     }

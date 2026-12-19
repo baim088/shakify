@@ -85,6 +85,8 @@ import com.shakify.app.ui.components.ShakifyButtonVariant
 import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.ShakifyDialog
 import com.shakify.app.ui.components.ShakifyIcons
+import com.shakify.app.ui.components.ShakifyTabItem
+import com.shakify.app.ui.components.ShakifyTabLayout
 import com.shakify.app.ui.components.ShakifyTextField
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
@@ -527,23 +529,17 @@ private fun NewOrderFormContent(
 
             // 2. Drink vs Retail tab switch
             Column(verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceMd)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
-                ) {
-                    OrderOptionChip(
-                        label = "Minuman",
-                        selected = activeTab == CatalogTab.DRINK,
-                        onClick = { activeTab = CatalogTab.DRINK },
-                        modifier = Modifier.weight(1f)
-                    )
-                    OrderOptionChip(
-                        label = if (retailSelectedCount > 0) "Produk Utuh ($retailSelectedCount)" else "Produk Utuh",
-                        selected = activeTab == CatalogTab.RETAIL,
-                        onClick = { activeTab = CatalogTab.RETAIL },
-                        modifier = Modifier.weight(1.1f)
-                    )
-                }
+                ShakifyTabLayout(
+                    items = listOf(
+                        ShakifyTabItem(CatalogTab.DRINK, "Minuman"),
+                        ShakifyTabItem(
+                            CatalogTab.RETAIL,
+                            if (retailSelectedCount > 0) "Produk Utuh ($retailSelectedCount)" else "Produk Utuh"
+                        )
+                    ),
+                    selectedValue = activeTab,
+                    onSelect = { activeTab = it }
+                )
 
                 if (activeTab == CatalogTab.DRINK) {
                     // Dine-in vs Take Away

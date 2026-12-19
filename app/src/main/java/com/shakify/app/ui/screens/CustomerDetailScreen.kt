@@ -1,6 +1,5 @@
 package com.shakify.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -56,7 +54,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -77,6 +74,8 @@ import com.shakify.app.ui.components.ShakifyButtonVariant
 import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.ShakifyDialog
 import com.shakify.app.ui.components.ShakifyIcons
+import com.shakify.app.ui.components.ShakifyTabItem
+import com.shakify.app.ui.components.ShakifyTabLayout
 import com.shakify.app.ui.components.ShakifyTextField
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
@@ -85,7 +84,6 @@ import com.shakify.app.ui.components.formatDateTimeIndo
 import com.shakify.app.ui.components.formatDecimalId
 import com.shakify.app.ui.components.formatWeightKg
 import com.shakify.app.ui.theme.AppBackground
-import com.shakify.app.ui.theme.BorderControl
 import com.shakify.app.ui.theme.BorderSubtle
 import com.shakify.app.ui.theme.DebtBackground
 import com.shakify.app.ui.theme.DebtForeground
@@ -219,23 +217,17 @@ fun CustomerDetailScreen(
                     }
 
                     item(key = "subtabs") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
-                        ) {
-                            DetailSubTabPill(
-                                label = "Progres Timbang",
-                                selected = activeSubTab == CustomerDetailTab.PROGRESS,
-                                onClick = { activeSubTab = CustomerDetailTab.PROGRESS },
-                                modifier = Modifier.weight(1f)
-                            )
-                            DetailSubTabPill(
-                                label = "Riwayat Order (${content.transactions.size})",
-                                selected = activeSubTab == CustomerDetailTab.ORDERS,
-                                onClick = { activeSubTab = CustomerDetailTab.ORDERS },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
+                        ShakifyTabLayout(
+                            items = listOf(
+                                ShakifyTabItem(CustomerDetailTab.PROGRESS, "Progres Timbang"),
+                                ShakifyTabItem(
+                                    CustomerDetailTab.ORDERS,
+                                    "Riwayat Order (${content.transactions.size})"
+                                )
+                            ),
+                            selectedValue = activeSubTab,
+                            onSelect = { activeSubTab = it }
+                        )
                     }
 
                     if (activeSubTab == CustomerDetailTab.PROGRESS) {
@@ -530,46 +522,6 @@ private fun CustomerProfileSummaryCard(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun DetailSubTabPill(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(ShakifyDimensions.radiusControl)
-    Surface(
-        shape = shape,
-        color = if (selected) PrimaryContainer else SurfaceWhite,
-        border = BorderStroke(
-            width = if (selected) ShakifyDimensions.focusBorderWidth else ShakifyDimensions.borderWidth,
-            color = if (selected) PrimaryGreen else BorderControl
-        ),
-        modifier = modifier
-            .heightIn(min = ShakifyDimensions.touchMin)
-            .clip(shape)
-            .selectable(
-                selected = selected,
-                role = Role.Tab,
-                onClick = onClick
-            )
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(
-                horizontal = ShakifyDimensions.spaceMd,
-                vertical = ShakifyDimensions.spaceSm
-            )
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge.tabularNumbers(),
-                color = if (selected) OnPrimaryContainer else TextCharcoal
-            )
         }
     }
 }
