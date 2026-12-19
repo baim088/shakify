@@ -234,6 +234,7 @@ fun ShakifyRoot(
                         state = recapState,
                         selectedPeriod = recapPeriod,
                         onSelectPeriod = recapViewModel::selectPeriod,
+                        onSelectCustomDateRange = recapViewModel::selectCustomDateRange,
                         onRetry = recapViewModel::retry,
                         onOpenInventory = { navController.navigate(SETTINGS_INVENTORY_ROUTE) }
                     )

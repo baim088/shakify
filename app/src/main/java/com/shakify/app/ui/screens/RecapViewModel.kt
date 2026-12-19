@@ -24,12 +24,14 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 enum class RecapPeriod(val label: String) {
     TODAY("Hari Ini"),
     LAST_7_DAYS("7 Hari"),
-    THIS_MONTH("Bulan Ini")
+    THIS_MONTH("Bulan Ini"),
+    CUSTOM_RANGE("Pilih Tanggal")
 }
 
 data class DailySalesPoint(
@@ -62,7 +64,9 @@ data class RecapUiContent(
     val totalInventoryCount: Int,
     val dailyTrend: List<DailySalesPoint> = emptyList(),
     val topSellers: List<TopSellerItem> = emptyList(),
-    val topShakeFlavors: List<TopSellerItem> = emptyList()
+    val topShakeFlavors: List<TopSellerItem> = emptyList(),
+    val customStartDate: LocalDate = LocalDate.now().minusDays(6),
+    val customEndDate: LocalDate = LocalDate.now()
 )
 
 class RecapViewModel(
@@ -74,9 +78,17 @@ class RecapViewModel(
     private val _selectedPeriod = MutableStateFlow(RecapPeriod.TODAY)
     val selectedPeriod: StateFlow<RecapPeriod> = _selectedPeriod.asStateFlow()
 
+    private val _customDateRange = MutableStateFlow(
+        LocalDate.now().minusDays(6) to LocalDate.now()
+    )
+    val customDateRange: StateFlow<Pair<LocalDate, LocalDate>> = _customDateRange.asStateFlow()
+
     private val retryTrigger = MutableStateFlow(0)
 
-    private fun periodBounds(period: RecapPeriod): Pair<Long, Long> {
+    private fun periodBounds(
+        period: RecapPeriod,
+        customRange: Pair<LocalDate, LocalDate>
+    ): Pair<Long, Long> {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         return when (period) {
@@ -96,10 +108,20 @@ class RecapViewModel(
                 val end = firstDay.plusMonths(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1L
                 start to end
             }
+            RecapPeriod.CUSTOM_RANGE -> {
+                val startDate = minOf(customRange.first, customRange.second)
+                val endDate = maxOf(customRange.first, customRange.second)
+                val start = startDate.atStartOfDay(zone).toInstant().toEpochMilli()
+                val end = endDate.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1L
+                start to end
+            }
         }
     }
 
-    private fun periodLabel(period: RecapPeriod): String {
+    private fun periodLabel(
+        period: RecapPeriod,
+        customRange: Pair<LocalDate, LocalDate>
+    ): String {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         val fmt = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale("id", "ID"))
@@ -107,19 +129,32 @@ class RecapViewModel(
             RecapPeriod.TODAY -> "Tutup buku hari ini (${today.format(fmt)})"
             RecapPeriod.LAST_7_DAYS -> "Laporan 7 hari terakhir (${today.minusDays(6).format(fmt)} - ${today.format(fmt)})"
             RecapPeriod.THIS_MONTH -> "Laporan bulan ${today.monthValue}/${today.year}"
+            RecapPeriod.CUSTOM_RANGE -> {
+                val startDate = minOf(customRange.first, customRange.second)
+                val endDate = maxOf(customRange.first, customRange.second)
+                if (startDate == endDate) {
+                    "Laporan tanggal ${startDate.format(fmt)}"
+                } else {
+                    "Laporan ${startDate.format(fmt)} - ${endDate.format(fmt)}"
+                }
+            }
         }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val periodTransactionsAndPayments = combine(_selectedPeriod, retryTrigger) { period, _ ->
-        period
-    }.flatMapLatest { period ->
-        val (start, end) = periodBounds(period)
+    private val periodTransactionsAndPayments = combine(
+        _selectedPeriod,
+        _customDateRange,
+        retryTrigger
+    ) { period, customRange, _ ->
+        period to customRange
+    }.flatMapLatest { (period, customRange) ->
+        val (start, end) = periodBounds(period, customRange)
         combine(
             transactionRepository.observeByDateRange(start, end),
             transactionRepository.observePaymentsWithTransactionByDateRange(start, end)
         ) { transactions, payments ->
-            Triple(period, start, transactions to payments)
+            Triple(period to customRange, start, transactions to payments)
         }
     }
 
@@ -128,7 +163,8 @@ class RecapViewModel(
         transactionRepository.observeUnpaidOrPartial(),
         catalogRepository.observeAllProducts(),
         inventoryRepository.observeAllInventory()
-    ) { (period, periodStart, txAndPayments), allUnpaid, products, inventory ->
+    ) { (periodWithRange, periodStart, txAndPayments), allUnpaid, products, inventory ->
+        val (period, customRange) = periodWithRange
         val (transactions, payments) = txAndPayments
         val productCategoryById: Map<Long, ProductCategory> = products.associate { it.id to it.category }
 
@@ -222,6 +258,57 @@ class RecapViewModel(
                     )
                 }
             }
+            RecapPeriod.CUSTOM_RANGE -> {
+                val startDate = minOf(customRange.first, customRange.second)
+                val endDate = maxOf(customRange.first, customRange.second)
+                val totalDays = ChronoUnit.DAYS.between(startDate, endDate) + 1L
+                val byDate = transactions.groupBy {
+                    Instant.ofEpochMilli(it.transaction.date).atZone(zone).toLocalDate()
+                }
+                when {
+                    totalDays <= 1L -> emptyList()
+                    totalDays <= 7L -> {
+                        (0L until totalDays).map { offset ->
+                            val d = startDate.plusDays(offset)
+                            val list = byDate[d].orEmpty()
+                            DailySalesPoint(
+                                dateLabel = d.format(dayFmt),
+                                revenue = list.sumOf { it.transaction.totalAmount },
+                                transactionCount = list.size
+                            )
+                        }
+                    }
+                    else -> {
+                        // Bucket custom ranges > 7 days into up to 6 equal intervals so bars fit 320dp.
+                        val bucketCount = 6L
+                        val bucketSize = ((totalDays + bucketCount - 1L) / bucketCount).coerceAtLeast(2L)
+                        var cursor = 0L
+                        buildList {
+                            while (cursor < totalDays) {
+                                val bStart = startDate.plusDays(cursor)
+                                val bEndOffset = (cursor + bucketSize - 1L).coerceAtMost(totalDays - 1L)
+                                val bEnd = startDate.plusDays(bEndOffset)
+                                val bucketTx = (cursor..bEndOffset).flatMap { off ->
+                                    byDate[startDate.plusDays(off)].orEmpty()
+                                }
+                                val label = if (bStart == bEnd) {
+                                    bStart.format(dayFmt)
+                                } else {
+                                    "${bStart.dayOfMonth}-${bEnd.format(dayFmt)}"
+                                }
+                                add(
+                                    DailySalesPoint(
+                                        dateLabel = label,
+                                        revenue = bucketTx.sumOf { it.transaction.totalAmount },
+                                        transactionCount = bucketTx.size
+                                    )
+                                )
+                                cursor += bucketSize
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         val topSellers = sellerAccumulator.entries
@@ -239,11 +326,13 @@ class RecapViewModel(
             .take(5)
 
         val lowStockItems = inventory.filter { it.isActive && it.sealedQty <= it.lowStockThreshold }
+        val normStart = minOf(customRange.first, customRange.second)
+        val normEnd = maxOf(customRange.first, customRange.second)
 
         UiState.Success(
             RecapUiContent(
                 period = period,
-                periodDateLabel = periodLabel(period),
+                periodDateLabel = periodLabel(period, customRange),
                 cashReceived = cashReceived,
                 transferReceived = transferReceived,
                 oldDebtRepaid = oldDebtRepaid,
@@ -259,7 +348,9 @@ class RecapViewModel(
                 totalInventoryCount = inventory.size,
                 dailyTrend = dailyTrend,
                 topSellers = topSellers,
-                topShakeFlavors = topShakeFlavors
+                topShakeFlavors = topShakeFlavors,
+                customStartDate = normStart,
+                customEndDate = normEnd
             )
         ) as UiState<RecapUiContent>
     }
@@ -268,6 +359,13 @@ class RecapViewModel(
 
     fun selectPeriod(period: RecapPeriod) {
         _selectedPeriod.value = period
+    }
+
+    fun selectCustomDateRange(startDate: LocalDate, endDate: LocalDate) {
+        val s = minOf(startDate, endDate)
+        val e = maxOf(startDate, endDate)
+        _customDateRange.value = s to e
+        _selectedPeriod.value = RecapPeriod.CUSTOM_RANGE
     }
 
     fun retry() {
