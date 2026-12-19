@@ -22,10 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +44,7 @@ import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
 import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.ShakifyDialog
+import com.shakify.app.ui.components.ShakifyIcons
 import com.shakify.app.ui.theme.AppBackground
 import com.shakify.app.ui.theme.DebtForeground
 import com.shakify.app.ui.theme.ErrorBackground
@@ -221,7 +220,7 @@ fun BackupScreen(
                             exportLauncher.launch("shakify_backup_$dateStamp.db")
                         },
                         enabled = !isProcessing,
-                        leadingIcon = Icons.Outlined.Backup,
+                        leadingIcon = ShakifyIcons.Download,
                         variant = ShakifyButtonVariant.PRIMARY,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -249,7 +248,7 @@ fun BackupScreen(
                         text = "Pilih File Backup (.db)",
                         onClick = { importLauncher.launch(arrayOf("*/*")) },
                         enabled = !isProcessing,
-                        leadingIcon = Icons.Outlined.Restore,
+                        leadingIcon = ShakifyIcons.Upload,
                         variant = ShakifyButtonVariant.SECONDARY,
                         isCta = true,
                         modifier = Modifier.fillMaxWidth()

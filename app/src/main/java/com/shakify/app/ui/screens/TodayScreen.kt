@@ -22,11 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -69,6 +65,7 @@ import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
 import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.ShakifyDialog
+import com.shakify.app.ui.components.ShakifyIcons
 import com.shakify.app.ui.components.StageCheckbox
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
@@ -130,7 +127,7 @@ fun TodayScreen(
                     modifier = Modifier.heightIn(min = ShakifyDimensions.ctaMin),
                     icon = {
                         Icon(
-                            imageVector = Icons.Rounded.Add,
+                            imageVector = ShakifyIcons.Plus,
                             contentDescription = null
                         )
                     },
@@ -221,7 +218,7 @@ fun TodayScreen(
                                 title = "Belum ada antrean aktif",
                                 description = "Catat order minuman atau kaleng utuh untuk memantau tahapan seduh Aloe, Teh, dan Shake.",
                                 actionLabel = "Order Baru",
-                                actionIcon = Icons.Rounded.Add,
+                                actionIcon = ShakifyIcons.Plus,
                                 onAction = onOpenNewOrder
                             )
                         }
@@ -342,10 +339,10 @@ private fun BerandaHeader(
                 horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceXs)
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Settings,
+                    imageVector = ShakifyIcons.Settings,
                     contentDescription = null,
                     tint = PrimaryGreen,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
                 Text(
                     text = "Pengaturan",
@@ -680,7 +677,7 @@ private fun TodayOrderCard(
                 ShakifyButton(
                     text = "Selesai",
                     onClick = onMarkTakeAwayDone,
-                    leadingIcon = Icons.Rounded.Check,
+                    leadingIcon = ShakifyIcons.Check,
                     variant = ShakifyButtonVariant.PRIMARY,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -708,7 +705,7 @@ private fun TodayOrderCard(
                     ShakifyButton(
                         text = "Bayar",
                         onClick = onClickSettle,
-                        leadingIcon = Icons.Outlined.Payments,
+                        leadingIcon = ShakifyIcons.Wallet,
                         variant = ShakifyButtonVariant.SECONDARY
                     )
                 }
@@ -750,14 +747,14 @@ private fun QuickSettleDialog(
         ShakifyButton(
             text = "Uang Tunai",
             onClick = { onSelectMethod(PaymentMethod.CASH) },
-            leadingIcon = Icons.Outlined.Payments,
+            leadingIcon = ShakifyIcons.Wallet,
             variant = ShakifyButtonVariant.PRIMARY,
             modifier = Modifier.fillMaxWidth()
         )
         ShakifyButton(
             text = "Transfer",
             onClick = { onSelectMethod(PaymentMethod.TRANSFER) },
-            leadingIcon = Icons.Rounded.Check,
+            leadingIcon = ShakifyIcons.Check,
             variant = ShakifyButtonVariant.SECONDARY,
             isCta = true,
             modifier = Modifier.fillMaxWidth()

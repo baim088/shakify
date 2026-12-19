@@ -36,7 +36,6 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EmojiFoodBeverage
 import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.outlined.LocalDrink
-import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.rounded.Check
@@ -85,6 +84,7 @@ import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
 import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.ShakifyDialog
+import com.shakify.app.ui.components.ShakifyIcons
 import com.shakify.app.ui.components.ShakifyTextField
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
@@ -459,7 +459,7 @@ private fun NewOrderFormContent(
                                 openAddCustomerInDialog = false
                                 showCustomerPickerDialog = true
                             },
-                            leadingIcon = Icons.Outlined.Search,
+                            leadingIcon = ShakifyIcons.Search,
                             variant = ShakifyButtonVariant.SECONDARY
                         )
                         ShakifyButton(
@@ -468,7 +468,7 @@ private fun NewOrderFormContent(
                                 openAddCustomerInDialog = true
                                 showCustomerPickerDialog = true
                             },
-                            leadingIcon = Icons.Outlined.PersonAdd,
+                            leadingIcon = ShakifyIcons.UserPlus,
                             variant = ShakifyButtonVariant.SECONDARY
                         )
                     }
@@ -628,7 +628,7 @@ private fun NewOrderFormContent(
                             ShakifyButton(
                                 text = "Ubah Harga",
                                 onClick = { priceEditTarget = base },
-                                leadingIcon = Icons.Outlined.Edit,
+                                leadingIcon = ShakifyIcons.Pencil,
                                 variant = ShakifyButtonVariant.SECONDARY
                             )
                         }
@@ -1259,7 +1259,7 @@ private fun NewOrderStickyFooter(
                         text = if (isSaving) "Menyimpan..." else "Simpan Order",
                         onClick = onSubmit,
                         enabled = !isSaving,
-                        leadingIcon = Icons.Rounded.Check,
+                        leadingIcon = ShakifyIcons.Check,
                         variant = ShakifyButtonVariant.PRIMARY,
                         modifier = Modifier.weight(1f)
                     )
@@ -1448,7 +1448,7 @@ private fun CustomerPickerOrAddDialog(
                 ShakifyButton(
                     text = "Tambah Baru",
                     onClick = { addMode = true },
-                    leadingIcon = Icons.Outlined.PersonAdd,
+                    leadingIcon = ShakifyIcons.UserPlus,
                     variant = ShakifyButtonVariant.PRIMARY,
                     modifier = Modifier.weight(1f)
                 )

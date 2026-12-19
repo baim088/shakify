@@ -29,13 +29,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MonitorWeight
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -80,6 +76,7 @@ import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
 import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.ShakifyDialog
+import com.shakify.app.ui.components.ShakifyIcons
 import com.shakify.app.ui.components.ShakifyTextField
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
@@ -207,7 +204,7 @@ fun CustomerDetailScreen(
                                 ShakifyButton(
                                     text = "Edit",
                                     onClick = { showEditCustomerDialog = true },
-                                    leadingIcon = Icons.Outlined.Edit,
+                                    leadingIcon = ShakifyIcons.Pencil,
                                     variant = ShakifyButtonVariant.SECONDARY
                                 )
                             }
@@ -251,7 +248,7 @@ fun CustomerDetailScreen(
                                 ShakifyButton(
                                     text = "Timbang",
                                     onClick = { showAddMeasurementDialog = true },
-                                    leadingIcon = Icons.Rounded.Add,
+                                    leadingIcon = ShakifyIcons.Scale,
                                     variant = ShakifyButtonVariant.PRIMARY,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -280,8 +277,8 @@ fun CustomerDetailScreen(
                                         }
                                     },
                                     enabled = content.latestMeasurement != null,
-                                    leadingIcon = Icons.AutoMirrored.Outlined.Send,
-                                    variant = ShakifyButtonVariant.SECONDARY,
+                                    leadingIcon = ShakifyIcons.Share2,
+                                    variant = ShakifyButtonVariant.WHATSAPP,
                                     isCta = true,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -295,7 +292,7 @@ fun CustomerDetailScreen(
                                     title = "Belum ada catatan timbang",
                                     description = "Catat berat badan dan komposisi tubuh pelanggan untuk memantau grafik tren dan membagikan hasil ke WhatsApp.",
                                     actionLabel = "Timbang Pertama",
-                                    actionIcon = Icons.Rounded.Add,
+                                    actionIcon = ShakifyIcons.Scale,
                                     onAction = { showAddMeasurementDialog = true }
                                 )
                             }
@@ -1050,7 +1047,7 @@ private fun AddMeasurementDialog(
                     }
                 },
                 enabled = !isSaving,
-                leadingIcon = Icons.Rounded.Check,
+                leadingIcon = ShakifyIcons.Check,
                 variant = ShakifyButtonVariant.PRIMARY,
                 modifier = Modifier.weight(1f)
             )

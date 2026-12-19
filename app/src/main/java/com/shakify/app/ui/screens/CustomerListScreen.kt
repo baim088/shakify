@@ -22,9 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -54,6 +52,7 @@ import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
 import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.ShakifyDialog
+import com.shakify.app.ui.components.ShakifyIcons
 import com.shakify.app.ui.components.ShakifyTextField
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
@@ -108,7 +107,7 @@ fun CustomerListScreen(
                     modifier = Modifier.heightIn(min = ShakifyDimensions.ctaMin),
                     icon = {
                         Icon(
-                            imageVector = Icons.Outlined.PersonAdd,
+                            imageVector = ShakifyIcons.UserPlus,
                             contentDescription = null
                         )
                     },
@@ -209,7 +208,7 @@ fun CustomerListScreen(
                                 title = "Belum ada data pelanggan",
                                 description = "Tambahkan profil pelanggan untuk menyimpan nomor WhatsApp, catatan rasa favorit, dan progres timbang badan.",
                                 actionLabel = "Tambah Pelanggan",
-                                actionIcon = Icons.Outlined.PersonAdd,
+                                actionIcon = ShakifyIcons.UserPlus,
                                 onAction = { showAddDialog = true }
                             )
                         }
@@ -421,7 +420,7 @@ fun CustomerFormDialog(
                     }
                 },
                 enabled = !isSaving,
-                leadingIcon = Icons.Rounded.Check,
+                leadingIcon = ShakifyIcons.Check,
                 variant = ShakifyButtonVariant.PRIMARY,
                 modifier = Modifier.weight(1f)
             )

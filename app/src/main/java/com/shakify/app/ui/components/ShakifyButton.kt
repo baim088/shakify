@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.shakify.app.ui.theme.BorderControl
+import com.shakify.app.ui.theme.BorderSubtle
 import com.shakify.app.ui.theme.DisabledBackground
 import com.shakify.app.ui.theme.DisabledText
 import com.shakify.app.ui.theme.ErrorForeground
@@ -29,15 +30,24 @@ import com.shakify.app.ui.theme.OnPrimary
 import com.shakify.app.ui.theme.PrimaryGreen
 import com.shakify.app.ui.theme.ShakifyDimensions
 import com.shakify.app.ui.theme.ShakifyTheme
+import com.shakify.app.ui.theme.SurfaceVariant
 import com.shakify.app.ui.theme.SurfaceWhite
+import com.shakify.app.ui.theme.TextCharcoal
 
 enum class ShakifyButtonVariant {
     PRIMARY,
     SECONDARY,
     WHATSAPP,
+    GHOST,
     DESTRUCTIVE
 }
 
+/**
+ * Lucide-inspired flat, clean button compliant with DESIGN.md:
+ * - Zero elevation (flat) and crisp 1dp border on outlined secondary actions.
+ * - Minimum 48.dp touch target (56.dp for CTA).
+ * - Crisp 18.dp outline icons paired with legible 16.sp labelLarge text.
+ */
 @Composable
 fun ShakifyButton(
     text: String,
@@ -65,58 +75,119 @@ fun ShakifyButton(
         disabledElevation = 0.dp
     )
 
-    if (variant == ShakifyButtonVariant.SECONDARY || variant == ShakifyButtonVariant.WHATSAPP) {
-        OutlinedButton(
-            onClick = onClick,
-            enabled = enabled,
-            shape = shape,
-            elevation = flatElevation,
-            border = BorderStroke(
-                ShakifyDimensions.borderWidth,
-                if (enabled) BorderControl else DisabledBackground
-            ),
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = SurfaceWhite,
-                contentColor = PrimaryGreen,
-                disabledContainerColor = DisabledBackground,
-                disabledContentColor = DisabledText
-            ),
-            contentPadding = PaddingValues(
-                horizontal = ShakifyDimensions.spaceLg,
-                vertical = ShakifyDimensions.spaceMd
-            ),
-            modifier = semanticsModifier
-                .defaultMinSize(minWidth = ShakifyDimensions.touchMin, minHeight = minHeight)
-                .heightIn(min = minHeight)
-        ) {
-            ButtonLabelContent(text = text, leadingIcon = leadingIcon)
+    when (variant) {
+        ShakifyButtonVariant.SECONDARY -> {
+            OutlinedButton(
+                onClick = onClick,
+                enabled = enabled,
+                shape = shape,
+                elevation = flatElevation,
+                border = BorderStroke(
+                    ShakifyDimensions.borderWidth,
+                    if (enabled) BorderControl else DisabledBackground
+                ),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = SurfaceWhite,
+                    contentColor = TextCharcoal,
+                    disabledContainerColor = DisabledBackground,
+                    disabledContentColor = DisabledText
+                ),
+                contentPadding = PaddingValues(
+                    horizontal = ShakifyDimensions.spaceLg,
+                    vertical = ShakifyDimensions.spaceMd
+                ),
+                modifier = semanticsModifier
+                    .defaultMinSize(minWidth = ShakifyDimensions.touchMin, minHeight = minHeight)
+                    .heightIn(min = minHeight)
+            ) {
+                ButtonLabelContent(text = text, leadingIcon = leadingIcon)
+            }
         }
-    } else {
-        val containerColor = if (variant == ShakifyButtonVariant.DESTRUCTIVE) {
-            ErrorForeground
-        } else {
-            PrimaryGreen
+
+        ShakifyButtonVariant.WHATSAPP -> {
+            OutlinedButton(
+                onClick = onClick,
+                enabled = enabled,
+                shape = shape,
+                elevation = flatElevation,
+                border = BorderStroke(
+                    ShakifyDimensions.borderWidth,
+                    if (enabled) PrimaryGreen else DisabledBackground
+                ),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = SurfaceWhite,
+                    contentColor = PrimaryGreen,
+                    disabledContainerColor = DisabledBackground,
+                    disabledContentColor = DisabledText
+                ),
+                contentPadding = PaddingValues(
+                    horizontal = ShakifyDimensions.spaceLg,
+                    vertical = ShakifyDimensions.spaceMd
+                ),
+                modifier = semanticsModifier
+                    .defaultMinSize(minWidth = ShakifyDimensions.touchMin, minHeight = minHeight)
+                    .heightIn(min = minHeight)
+            ) {
+                ButtonLabelContent(text = text, leadingIcon = leadingIcon)
+            }
         }
-        Button(
-            onClick = onClick,
-            enabled = enabled,
-            shape = shape,
-            elevation = flatElevation,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = containerColor,
-                contentColor = OnPrimary,
-                disabledContainerColor = DisabledBackground,
-                disabledContentColor = DisabledText
-            ),
-            contentPadding = PaddingValues(
-                horizontal = ShakifyDimensions.spaceLg,
-                vertical = ShakifyDimensions.spaceMd
-            ),
-            modifier = semanticsModifier
-                .defaultMinSize(minWidth = ShakifyDimensions.touchMin, minHeight = minHeight)
-                .heightIn(min = minHeight)
-        ) {
-            ButtonLabelContent(text = text, leadingIcon = leadingIcon)
+
+        ShakifyButtonVariant.GHOST -> {
+            OutlinedButton(
+                onClick = onClick,
+                enabled = enabled,
+                shape = shape,
+                elevation = flatElevation,
+                border = BorderStroke(
+                    ShakifyDimensions.borderWidth,
+                    BorderSubtle
+                ),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = SurfaceVariant,
+                    contentColor = TextCharcoal,
+                    disabledContainerColor = DisabledBackground,
+                    disabledContentColor = DisabledText
+                ),
+                contentPadding = PaddingValues(
+                    horizontal = ShakifyDimensions.spaceMd,
+                    vertical = ShakifyDimensions.spaceSm
+                ),
+                modifier = semanticsModifier
+                    .defaultMinSize(minWidth = ShakifyDimensions.touchMin, minHeight = minHeight)
+                    .heightIn(min = minHeight)
+            ) {
+                ButtonLabelContent(text = text, leadingIcon = leadingIcon)
+            }
+        }
+
+        ShakifyButtonVariant.PRIMARY,
+        ShakifyButtonVariant.DESTRUCTIVE -> {
+            val containerColor = if (variant == ShakifyButtonVariant.DESTRUCTIVE) {
+                ErrorForeground
+            } else {
+                PrimaryGreen
+            }
+            Button(
+                onClick = onClick,
+                enabled = enabled,
+                shape = shape,
+                elevation = flatElevation,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = containerColor,
+                    contentColor = OnPrimary,
+                    disabledContainerColor = DisabledBackground,
+                    disabledContentColor = DisabledText
+                ),
+                contentPadding = PaddingValues(
+                    horizontal = ShakifyDimensions.spaceLg,
+                    vertical = ShakifyDimensions.spaceMd
+                ),
+                modifier = semanticsModifier
+                    .defaultMinSize(minWidth = ShakifyDimensions.touchMin, minHeight = minHeight)
+                    .heightIn(min = minHeight)
+            ) {
+                ButtonLabelContent(text = text, leadingIcon = leadingIcon)
+            }
         }
     }
 }
@@ -130,7 +201,7 @@ private fun ButtonLabelContent(
         Icon(
             imageVector = leadingIcon,
             contentDescription = null,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.width(ShakifyDimensions.spaceSm))
     }
@@ -140,13 +211,14 @@ private fun ButtonLabelContent(
     )
 }
 
-@Preview(showBackground = true, widthDp = 320, fontScale = 1.3f)
+@Preview(showBackground = true)
 @Composable
 private fun ShakifyButtonPreview() {
     ShakifyTheme {
         ShakifyButton(
-            text = "Simpan Order",
-            onClick = {}
+            text = "Order Baru",
+            onClick = {},
+            leadingIcon = ShakifyIcons.Plus
         )
     }
 }

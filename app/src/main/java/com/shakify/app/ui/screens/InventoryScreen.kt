@@ -28,11 +28,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +63,7 @@ import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
 import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.ShakifyDialog
+import com.shakify.app.ui.components.ShakifyIcons
 import com.shakify.app.ui.components.ShakifyTextField
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
@@ -443,21 +441,21 @@ private fun InventoryItemCard(
                     text = "Buka Kaleng Baru",
                     onClick = onOpenCan,
                     enabled = item.sealedQty > 0,
-                    leadingIcon = Icons.Outlined.LocalCafe,
+                    leadingIcon = ShakifyIcons.PackageOpen,
                     variant = ShakifyButtonVariant.PRIMARY,
                     isCta = false
                 )
                 ShakifyButton(
                     text = "Stok Masuk",
                     onClick = onClickAdd,
-                    leadingIcon = Icons.Rounded.Add,
+                    leadingIcon = ShakifyIcons.Plus,
                     variant = ShakifyButtonVariant.SECONDARY
                 )
                 ShakifyButton(
                     text = "Kurangi",
                     onClick = onClickReduce,
                     enabled = item.sealedQty > 0,
-                    leadingIcon = Icons.Rounded.Remove,
+                    leadingIcon = ShakifyIcons.Minus,
                     variant = ShakifyButtonVariant.SECONDARY
                 )
             }

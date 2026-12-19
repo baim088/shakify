@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -143,7 +142,7 @@ fun ErrorStateView(
         description = message,
         modifier = modifier,
         actionLabel = "Coba Lagi",
-        actionIcon = Icons.Outlined.Refresh,
+        actionIcon = ShakifyIcons.RefreshCw,
         onAction = onRetry,
         accentBackground = ErrorBackground,
         accentTint = ErrorForeground

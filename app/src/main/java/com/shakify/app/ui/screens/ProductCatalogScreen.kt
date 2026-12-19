@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Check
@@ -66,6 +65,7 @@ import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
 import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.ShakifyDialog
+import com.shakify.app.ui.components.ShakifyIcons
 import com.shakify.app.ui.components.ShakifyTextField
 import com.shakify.app.ui.components.parseCatalogColor
 import com.shakify.app.ui.theme.AppBackground
@@ -377,7 +377,7 @@ private fun ProductCatalogCard(
                 ShakifyButton(
                     text = "Ubah Harga",
                     onClick = onClickEditPrice,
-                    leadingIcon = Icons.Outlined.Edit,
+                    leadingIcon = ShakifyIcons.Pencil,
                     variant = ShakifyButtonVariant.SECONDARY
                 )
             }

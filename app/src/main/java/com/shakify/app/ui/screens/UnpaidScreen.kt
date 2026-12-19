@@ -26,10 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -67,6 +64,7 @@ import com.shakify.app.ui.components.ShakifyButton
 import com.shakify.app.ui.components.ShakifyButtonVariant
 import com.shakify.app.ui.components.ShakifyCard
 import com.shakify.app.ui.components.ShakifyDialog
+import com.shakify.app.ui.components.ShakifyIcons
 import com.shakify.app.ui.components.ShakifyTextField
 import com.shakify.app.ui.components.StatusChip
 import com.shakify.app.ui.components.StatusChipType
@@ -398,15 +396,15 @@ private fun CustomerDebtCard(
                 ShakifyButton(
                     text = "Bayar / Cicil",
                     onClick = onClickRecordPayment,
-                    leadingIcon = Icons.Outlined.Payments,
+                    leadingIcon = ShakifyIcons.Wallet,
                     variant = ShakifyButtonVariant.PRIMARY,
                     modifier = Modifier.weight(1f)
                 )
                 ShakifyButton(
                     text = "Tagih WA",
                     onClick = onClickRemindWa,
-                    leadingIcon = Icons.AutoMirrored.Outlined.Send,
-                    variant = ShakifyButtonVariant.SECONDARY,
+                    leadingIcon = ShakifyIcons.MessageCircle,
+                    variant = ShakifyButtonVariant.WHATSAPP,
                     isCta = true,
                     modifier = Modifier.weight(1f)
                 )
@@ -480,7 +478,7 @@ private fun RecordDebtPaymentDialog(
                     }
                 },
                 enabled = !isSaving,
-                leadingIcon = Icons.Rounded.Check,
+                leadingIcon = ShakifyIcons.Check,
                 variant = ShakifyButtonVariant.PRIMARY,
                 modifier = Modifier.weight(1f)
             )
