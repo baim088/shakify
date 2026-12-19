@@ -3,6 +3,7 @@ package com.shakify.app.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -46,10 +47,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.shakify.app.data.local.entity.ProductCategory
@@ -275,6 +278,14 @@ private fun ProductCatalogCard(
     onClickEditPrice: () -> Unit,
     onToggleActive: (Boolean) -> Unit
 ) {
+    val (displayName, unitSize) = remember(product.name) {
+        splitProductTitleAndSize(product.name)
+    }
+    val subtitleText = remember(product.category, unitSize) {
+        listOfNotNull(catalogCategoryLabel(product.category), unitSize).joinToString(" • ")
+    }
+    val fontScale = LocalDensity.current.fontScale
+
     ShakifyCard(
         containerColor = if (product.isActive) SurfaceWhite else SurfaceVariant,
         borderColor = BorderSubtle
@@ -295,48 +306,88 @@ private fun ProductCatalogCard(
                     colorHex = product.colorHex,
                     size = 48.dp
                 )
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     Text(
-                        text = product.name,
+                        text = displayName,
                         style = MaterialTheme.typography.titleSmall,
-                        color = if (product.isActive) TextCharcoal else TextSecondary
+                        color = if (product.isActive) TextCharcoal else TextSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = catalogCategoryLabel(product.category),
+                        text = subtitleText,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
+                        color = TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                StaticAvailabilityToggle(
-                    checked = product.isActive,
-                    productName = product.name,
-                    onCheckedChange = onToggleActive
-                )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = if (product.isActive) "Aktif di Kasir" else "Nonaktif",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (product.isActive) PaidForeground else TextSecondary
-                    )
-                    RupiahText(
-                        amount = product.defaultPrice,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = TextCharcoal
-                    )
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val stackActions = maxWidth < 310.dp || fontScale >= 1.2f
+                if (stackActions) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm)
+                    ) {
+                        RupiahText(
+                            amount = product.defaultPrice,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = TextCharcoal
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            StaticAvailabilityToggle(
+                                checked = product.isActive,
+                                productName = product.name,
+                                onCheckedChange = onToggleActive
+                            )
+                            ShakifyButton(
+                                text = "Ubah Harga",
+                                onClick = onClickEditPrice,
+                                leadingIcon = ShakifyIcons.Pencil,
+                                variant = ShakifyButtonVariant.SECONDARY,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RupiahText(
+                            amount = product.defaultPrice,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = TextCharcoal,
+                            modifier = Modifier.padding(end = ShakifyDimensions.spaceSm)
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(ShakifyDimensions.spaceSm),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            StaticAvailabilityToggle(
+                                checked = product.isActive,
+                                productName = product.name,
+                                onCheckedChange = onToggleActive
+                            )
+                            ShakifyButton(
+                                text = "Ubah Harga",
+                                onClick = onClickEditPrice,
+                                leadingIcon = ShakifyIcons.Pencil,
+                                variant = ShakifyButtonVariant.SECONDARY
+                            )
+                        }
+                    }
                 }
-                ShakifyButton(
-                    text = "Ubah Harga",
-                    onClick = onClickEditPrice,
-                    leadingIcon = ShakifyIcons.Pencil,
-                    variant = ShakifyButtonVariant.SECONDARY
-                )
             }
         }
     }
@@ -448,10 +499,19 @@ private fun EditCatalogPriceDialog(
     }
 }
 
+private val trailingSizeRegex = Regex("""\s*\((\d+\s*(?:g|gr|gram|kg|ml|l))\)\s*$""", RegexOption.IGNORE_CASE)
+
+private fun splitProductTitleAndSize(rawName: String): Pair<String, String?> {
+    val match = trailingSizeRegex.find(rawName) ?: return rawName.trim() to null
+    val titleWithoutSize = rawName.removeRange(match.range).trim()
+    val unitSize = match.groupValues[1].replace(" ", "")
+    return titleWithoutSize to unitSize
+}
+
 private fun catalogCategoryLabel(category: ProductCategory): String = when (category) {
     ProductCategory.SERVING_MAIN -> "Menu Seduhan"
-    ProductCategory.SERVING_ADDON -> "Tambahan (Booster)"
-    ProductCategory.RETAIL_UNIT -> "Produk Kaleng Utuh"
+    ProductCategory.SERVING_ADDON -> "Tambahan"
+    ProductCategory.RETAIL_UNIT -> "Produk Utuh"
 }
 
 @Preview(showBackground = true, widthDp = 320, fontScale = 1.3f)
