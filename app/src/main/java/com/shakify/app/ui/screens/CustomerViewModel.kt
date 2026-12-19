@@ -11,6 +11,7 @@ import com.shakify.app.data.repository.BodyProgressRepository
 import com.shakify.app.data.repository.OrderRepository
 import com.shakify.app.di.AppContainer
 import com.shakify.app.ui.UiState
+import com.shakify.app.util.WhatsAppIntent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,7 +29,8 @@ data class CustomerListItem(
 
 data class CustomerListUiContent(
     val items: List<CustomerListItem>,
-    val totalCustomerCount: Int
+    val totalCustomerCount: Int,
+    val registeredNormalizedPhones: Set<String> = emptySet()
 )
 
 data class CustomerDetailContent(
@@ -83,7 +85,11 @@ class CustomerViewModel(
                         unpaidAmount = debtByCustomer[c.id] ?: 0L
                     )
                 },
-                totalCustomerCount = customers.size
+                totalCustomerCount = customers.size,
+                registeredNormalizedPhones = customers
+                    .map { WhatsAppIntent.normalizePhoneNumber(it.phone) }
+                    .filter { it.isNotEmpty() }
+                    .toSet()
             )
         ) as UiState<CustomerListUiContent>
     }
@@ -172,6 +178,21 @@ class CustomerViewModel(
                 onSuccess(savedId)
             } catch (e: Exception) {
                 onError(e.localizedMessage ?: "Gagal menyimpan data pelanggan.")
+            }
+        }
+    }
+
+    fun importCustomers(
+        contacts: List<Pair<String, String>>,
+        onSuccess: (Int) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                val addedCount = bodyProgressRepository.importCustomers(contacts)
+                onSuccess(addedCount)
+            } catch (e: Exception) {
+                onError(e.localizedMessage ?: "Gagal mengimpor kontak pelanggan.")
             }
         }
     }

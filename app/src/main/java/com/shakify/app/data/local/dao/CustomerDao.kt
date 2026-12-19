@@ -15,6 +15,9 @@ interface CustomerDao {
     @Query("SELECT * FROM customers ORDER BY name COLLATE NOCASE ASC")
     fun observeAll(): Flow<List<CustomerEntity>>
 
+    @Query("SELECT * FROM customers ORDER BY name COLLATE NOCASE ASC")
+    suspend fun getAllOnce(): List<CustomerEntity>
+
     @Query("SELECT * FROM customers WHERE name LIKE '%' || :query || '%' ORDER BY name COLLATE NOCASE ASC")
     fun searchByName(query: String): Flow<List<CustomerEntity>>
 
@@ -26,6 +29,9 @@ interface CustomerDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(customer: CustomerEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAll(customers: List<CustomerEntity>): List<Long>
 
     @Update
     suspend fun update(customer: CustomerEntity)

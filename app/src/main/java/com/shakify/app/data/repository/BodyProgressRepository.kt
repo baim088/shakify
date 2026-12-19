@@ -6,6 +6,7 @@ import com.shakify.app.data.local.dao.TransactionDao
 import com.shakify.app.data.local.dao.TransactionWithDetails
 import com.shakify.app.data.local.entity.BodyMeasurementEntity
 import com.shakify.app.data.local.entity.CustomerEntity
+import com.shakify.app.util.WhatsAppIntent
 import kotlinx.coroutines.flow.Flow
 
 class BodyProgressRepository(
@@ -59,6 +60,45 @@ class BodyProgressRepository(
             )
         )
         return id
+    }
+
+    suspend fun importCustomers(contacts: List<Pair<String, String>>): Int {
+        if (contacts.isEmpty()) return 0
+        val existing = customerDao.getAllOnce()
+        val knownPhones = existing
+            .map { WhatsAppIntent.normalizePhoneNumber(it.phone) }
+            .filter { it.isNotEmpty() }
+            .toHashSet()
+        val knownNamesWithoutPhone = existing
+            .filter { it.phone.isBlank() }
+            .map { it.name.trim().lowercase() }
+            .toHashSet()
+
+        val now = System.currentTimeMillis()
+        val toInsert = ArrayList<CustomerEntity>(contacts.size)
+        for ((rawName, rawPhone) in contacts) {
+            val trimmedName = rawName.trim()
+            val trimmedPhone = rawPhone.trim()
+            if (trimmedName.isEmpty()) continue
+            val normalizedPhone = WhatsAppIntent.normalizePhoneNumber(trimmedPhone)
+            val isNew = if (normalizedPhone.isNotEmpty()) {
+                knownPhones.add(normalizedPhone)
+            } else {
+                knownNamesWithoutPhone.add(trimmedName.lowercase())
+            }
+            if (isNew) {
+                toInsert.add(
+                    CustomerEntity(
+                        name = trimmedName,
+                        phone = trimmedPhone,
+                        createdAt = now
+                    )
+                )
+            }
+        }
+        if (toInsert.isEmpty()) return 0
+        customerDao.insertAll(toInsert)
+        return toInsert.size
     }
 
     suspend fun addMeasurement(
