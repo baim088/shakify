@@ -61,11 +61,13 @@ abstract class ShakifyDatabase : RoomDatabase() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)
                         DatabaseSeeder.seedIfEmpty(db, appContext)
+                        DatabaseSeeder.ensureAddedCatalogDefaults(db)
                     }
 
                     override fun onOpen(db: SupportSQLiteDatabase) {
                         super.onOpen(db)
                         DatabaseSeeder.seedIfEmpty(db, appContext)
+                        DatabaseSeeder.ensureAddedCatalogDefaults(db)
                     }
                 })
                 .build()

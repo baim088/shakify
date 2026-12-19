@@ -64,4 +64,66 @@ object DatabaseSeeder {
             db.endTransaction()
         }
     }
+
+    /**
+     * Ensures newly introduced default catalog entries (such as Paket Antar and Ongkos Kirim)
+     * are seeded once on existing installations without altering user-customized prices or toggles.
+     */
+    fun ensureAddedCatalogDefaults(db: SupportSQLiteDatabase) {
+        val defaults = listOf(
+            AddedCatalogDefault(
+                skuCode = "SRV-ANT-01",
+                name = "Paket Antar",
+                category = "SERVING_MAIN",
+                subGroup = "BASE_PACKAGE",
+                defaultPrice = 100_000L,
+                colorHex = "#1B5E20"
+            ),
+            AddedCatalogDefault(
+                skuCode = "SRV-ONG-01",
+                name = "Ongkos Kirim",
+                category = "SERVING_ADDON",
+                subGroup = "DELIVERY_FEE",
+                defaultPrice = 10_000L,
+                colorHex = "#50665A"
+            )
+        )
+
+        db.beginTransaction()
+        try {
+            for (item in defaults) {
+                val exists = db.query(
+                    "SELECT COUNT(*) FROM products WHERE sku_code = ? OR LOWER(name) = LOWER(?)",
+                    arrayOf(item.skuCode, item.name)
+                ).use { cursor ->
+                    cursor.moveToFirst() && cursor.getInt(0) > 0
+                }
+                if (!exists) {
+                    val values = ContentValues().apply {
+                        put("name", item.name)
+                        put("category", item.category)
+                        put("sub_group", item.subGroup)
+                        put("sku_code", item.skuCode)
+                        put("default_price", item.defaultPrice)
+                        put("color_hex", item.colorHex)
+                        putNull("inventory_item_id")
+                        put("is_active", 1)
+                    }
+                    db.insert("products", SQLiteDatabase.CONFLICT_IGNORE, values)
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private data class AddedCatalogDefault(
+        val skuCode: String,
+        val name: String,
+        val category: String,
+        val subGroup: String,
+        val defaultPrice: Long,
+        val colorHex: String
+    )
 }

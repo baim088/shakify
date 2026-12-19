@@ -118,6 +118,16 @@
       "isActive": true
     },
     {
+      "skuCode": "SRV-ANT-01",
+      "name": "Paket Antar",
+      "category": "SERVING_MAIN",
+      "subGroup": "BASE_PACKAGE",
+      "defaultPrice": 100000,
+      "colorHex": "#1B5E20",
+      "inventoryKey": null,
+      "isActive": true
+    },
+    {
       "skuCode": "SRV-SHK-00",
       "name": "Shake Satuan",
       "category": "SERVING_MAIN",
@@ -295,6 +305,16 @@
       "defaultPrice": 0,
       "colorHex": "#F57C00",
       "inventoryKey": "inv_booster_collagen",
+      "isActive": true
+    },
+    {
+      "skuCode": "SRV-ONG-01",
+      "name": "Ongkos Kirim",
+      "category": "SERVING_ADDON",
+      "subGroup": "DELIVERY_FEE",
+      "defaultPrice": 10000,
+      "colorHex": "#50665A",
+      "inventoryKey": null,
       "isActive": true
     },
     {

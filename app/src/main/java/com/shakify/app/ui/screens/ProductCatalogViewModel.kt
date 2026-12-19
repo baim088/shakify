@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 enum class CatalogCategoryFilter(val label: String) {
     ALL("Semua"),
     SERVING_MAIN("Seduhan"),
-    SERVING_ADDON("Booster"),
+    SERVING_ADDON("Tambahan"),
     RETAIL_UNIT("Produk Utuh")
 }
 

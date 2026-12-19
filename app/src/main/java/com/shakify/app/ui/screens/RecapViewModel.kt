@@ -167,6 +167,10 @@ class RecapViewModel(
         val (period, customRange) = periodWithRange
         val (transactions, payments) = txAndPayments
         val productCategoryById: Map<Long, ProductCategory> = products.associate { it.id to it.category }
+        val deliveryProductIds: Set<Long> = products
+            .filter { it.subGroup == "DELIVERY_FEE" }
+            .map { it.id }
+            .toSet()
 
         val cashReceived = payments
             .filter { it.payment.method == PaymentMethod.CASH }
@@ -212,8 +216,10 @@ class RecapViewModel(
                 }
 
                 if (item.qty > 0) {
-                    val prev = sellerAccumulator[item.productNameSnapshot] ?: (0 to 0L)
-                    sellerAccumulator[item.productNameSnapshot] = (prev.first + item.qty) to (prev.second + lineTotal)
+                    if (item.productId !in deliveryProductIds) {
+                        val prev = sellerAccumulator[item.productNameSnapshot] ?: (0 to 0L)
+                        sellerAccumulator[item.productNameSnapshot] = (prev.first + item.qty) to (prev.second + lineTotal)
+                    }
 
                     extractShakeFlavorName(item.variantNote)?.let { flavor ->
                         val prevFlavor = flavorAccumulator[flavor] ?: (0 to 0L)
